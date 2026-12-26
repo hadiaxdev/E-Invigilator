@@ -1,0 +1,29 @@
+# AI module
+
+Face check at the entrance, empty-seat detection and phone detection.
+The system only flags moments. A human makes the final decision.
+
+## Setup (Windows, run inside the `ai` folder)
+
+```
+python -m venv venv
+.\venv\Scripts\python.exe -m pip install --no-deps -r requirements.txt
+```
+
+`--no-deps` is needed: `face-recognition` asks for `dlib`, which has to be compiled.
+The list already contains `dlib-bin`, the ready-made version.
+If you see `No module named 'pkg_resources'`, run
+`.\venv\Scripts\python.exe -m pip install "setuptools<81"`.
+
+## Run (from the `ai` folder)
+
+| Command | What it does |
+|---|---|
+| `.\venv\Scripts\python.exe src\enroll.py` | Turns the photos in `enroll_photos` into embeddings |
+| `.\venv\Scripts\python.exe src\entry_checkup.py` | Face check at the entrance |
+| `.\venv\Scripts\python.exe src\setup_zones.py` | Marks the seat zones |
+| `.\venv\Scripts\python.exe src\monitor.py` | Watches seats and phones |
+| `.\venv\Scripts\python.exe src\evaluate_events.py` | Precision, recall and delay |
+| `.\venv\Scripts\python.exe -m streamlit run src\dashboard.py` | Old review dashboard |
+
+Photos, embeddings, snapshots, videos and results stay on your own computer (see `.gitignore`).
