@@ -26,6 +26,20 @@ There were no false alerts in these runs.
 
 Measured with version 12 of `monitor.py`. The phone rule for this mode has not changed since then.
 
+## Face check at the entrance
+
+Two tries on the test page of the service, each with one student photo. The limit is a distance of 0.45,
+and a lower distance means more alike.
+
+| Try | Distance | Answer |
+|---|---|---|
+| two different people | 0.55 | not on the list, correct |
+| the same person, another photo | 0.41 | authorized, correct |
+
+This only shows that the check works on the laptop. Two tries are not an accuracy figure. The 0.41 is
+close to the limit, so a student with only one photo could be rejected by mistake. Register every
+student with 2 or 3 clear photos in different light.
+
 ## What was tried
 
 | Change | Effect | Decision |
