@@ -1,6 +1,7 @@
 # AI module
 
 Face check at the entrance, empty-seat detection and phone detection.
+The web and mobile apps use it through the AI service, see [API.md](API.md).
 The system only flags moments. A human makes the final decision.
 
 ## Setup (Windows, run inside the `ai` folder)
@@ -19,6 +20,7 @@ If you see `No module named 'pkg_resources'`, run
 
 | Command | What it does |
 |---|---|
+| `.\venv\Scripts\python.exe src\service.py` | Starts the AI service, test page at http://127.0.0.1:8000 |
 | `.\venv\Scripts\python.exe src\enroll.py` | Turns the photos in `enroll_photos` into embeddings |
 | `.\venv\Scripts\python.exe src\entry_checkup.py` | Face check at the entrance |
 | `.\venv\Scripts\python.exe src\setup_zones.py` | Marks the seat zones |
@@ -27,5 +29,8 @@ If you see `No module named 'pkg_resources'`, run
 | `.\venv\Scripts\python.exe src\phone_check.py videos\video2.mp4` | Shows when the model sees a phone (`--model yolov8s.pt` tries a bigger model) |
 | `.\venv\Scripts\python.exe src\evaluate_events.py` | Precision, recall and delay |
 | `.\venv\Scripts\python.exe -m streamlit run src\dashboard.py` | Old review dashboard |
+
+The alert rules (seconds, frames) are in `src\rules.py`. Tests: `python -m unittest discover tests`
+(needs `pip install httpx`, already in the list).
 
 Photos, embeddings, snapshots, videos and results stay on your own computer (see `.gitignore`).

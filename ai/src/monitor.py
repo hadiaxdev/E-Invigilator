@@ -1,9 +1,11 @@
-print("MONITOR V12 LOADED")
+print("MONITOR V13 LOADED")
 from ultralytics import YOLO
 import cv2, json, time, csv, os, sys, wave, struct, math, winsound
 import numpy as np
 from collections import deque
 from datetime import datetime
+from rules import (AlertRules, split_boxes, DETECT, EMPTY_SECONDS, SHORT_CLIP_SECONDS, SHORT_CLIP_EMPTY,
+                   PHONE_FRAMES, PHONE_NEEDED)      # change the alert rules in rules.py
 
 # ---------------- Settings ----------------
 CAMERA_SOURCE = "videos/video1.mp4"        # 0 = laptop webcam | "http://192.168.1.5:8080/video" = phone | "videos/video1.mp4" = recorded video
@@ -11,20 +13,9 @@ ZONES_FILE = "zones.json"
 INSTANT_MODE = False  # True = alert on first detection, False = filtered (3 of 10 frames, 20 s empty seat)
 SOUND_ON = True          # set False to mute alerts
 SOUND_SECONDS = 5        # maximum length of an alert sound
-EMPTY_SECONDS = 20       # seconds a seat must stay empty (used when INSTANT_MODE is False)
-SHORT_CLIP_SECONDS = 30  # a recorded video shorter than this is a "short clip"
-SHORT_CLIP_EMPTY = 3     # for short clips a seat counts as left after this many seconds (state this in the report)
-OCCUPIED_MIN = 0.2       # share of the seat zone a person must cover to count as seated
-ZONE_MARGIN = 0.20       # the centre of the person must be inside the seat zone (plus this margin)
-HOLD_SECONDS = 2.0       # a seat stays "occupied" this long after the person was last seen (ignores detection dropouts)
-RETURN_SECONDS = 0.5     # a student must be back in the seat this long before the seat counts as occupied again
-PHONE_FRAMES = 10        # window size for the phone filter
-PHONE_NEEDED = 3         # frames with a phone at the same seat needed inside the window (8 was too late: a phone in the hand is missed in many frames)
-PHONE_COOLDOWN = 5       # seconds before another phone alert can fire for the same seat
 BANNER_SECONDS = 5       # how long the alert stays on screen
 CAMERA_BACKEND = cv2.CAP_MSMF   # use the backend that worked on your laptop
 SHOW_DEBUG = False    # True = show person numbers, centres and which person claims each seat (for testing)
-PHONE_IMGSZ = 1280     # detector input size: bigger finds small phones better but is slower (default is 640)
 
 # Window layout: everything is scaled to fit the screen (also for vertical phone videos)
 MAX_WIN_W = 1500         # maximum window width
@@ -205,33 +196,6 @@ def label(img, text, x, y, color, scale=0.6):
     cv2.putText(img, text, (x + 6, y + th + 4), FONT, scale, WHITE, 1, AA)
 
 
-def overlap(zone, box):
-    """Fraction of the seat zone that is covered by a person box."""
-    ix1, iy1 = max(zone[0], box[0]), max(zone[1], box[1])
-    ix2, iy2 = min(zone[2], box[2]), min(zone[3], box[3])
-    inter = max(0, ix2 - ix1) * max(0, iy2 - iy1)
-    return inter / ((zone[2] - zone[0]) * (zone[3] - zone[1]))
-
-
-def seated(zone, box):
-    """True if the person is sitting in the zone: the centre of the person is inside the zone
-    (with a small margin) and the person covers enough of it. Someone standing next to the seat
-    or walking past does not count."""
-    cx, cy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
-    mx, my = (zone[2] - zone[0]) * ZONE_MARGIN, (zone[3] - zone[1]) * ZONE_MARGIN
-    inside = zone[0] - mx <= cx <= zone[2] + mx and zone[1] - my <= cy <= zone[3] + my
-    return inside and overlap(zone, box) > OCCUPIED_MIN
-
-
-def seat_of(box):
-    """Return the seat zone that contains the centre of a box, or 'hall'."""
-    cx, cy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
-    for s, z in zones.items():
-        if z[0] <= cx <= z[2] and z[1] <= cy <= z[3]:
-            return s
-    return "hall"
-
-
 def clock_text():
     if IS_FILE:
         return f"{int(elapsed) // 60:02d}:{int(elapsed) % 60:02d}"
@@ -263,15 +227,7 @@ def save_alert(kind, seat, conf, duration, frame):
     counts[kind] += 1
 
 
-empty_since = {s: None for s in zones}
-present_since = {s: None for s in zones}
-last_seen = {s: None for s in zones}
-empty_events = {s: 0 for s in zones}      # how many times each seat was marked empty (for the summary)
-longest_empty = {s: 0.0 for s in zones}
-end_empty = {s: 0.0 for s in zones}
-seat_alerted = {s: False for s in zones}
-phone_hist = deque(maxlen=PHONE_FRAMES)
-last_phone_alert = {}                     # seat -> time of its last phone alert
+rules = AlertRules(zones, empty_seconds=EMPTY_SECONDS, phone_needed=PHONE_NEEDED)
 fullscreen = False
 layout = None
 frame_idx = 0
@@ -302,20 +258,15 @@ while True:
         cv2.resizeWindow(WINDOW, total_w, total_h)
     s, vw, vh, area_w, body_h, total_w, total_h = layout
 
-    result = model(frame, classes=[0, 67], conf=0.4, imgsz=PHONE_IMGSZ,  verbose=False)[0]
+    result = model(frame, **DETECT, verbose=False)[0]
     video = cv2.resize(frame, (vw, vh))
 
     if sound_kind and wall > sound_until:
         stop_sound()
 
-    persons, phones = [], []
-    for box, cls, conf in zip(result.boxes.xyxy.tolist(),
-                              result.boxes.cls.tolist(),
-                              result.boxes.conf.tolist()):
-        if int(cls) == 0:
-            persons.append((box, conf))
-        else:
-            phones.append((box, conf))
+    persons, phones = split_boxes(result.boxes)
+    alerts = rules.update(persons, phones, now)
+    count = rules.phone_count
 
     # ---- Draw detections ----
     for pi, (box, conf) in enumerate(persons, start=1):
@@ -331,87 +282,28 @@ while True:
         cv2.rectangle(video, (x1, y1), (x2, y2), PHONE_COLOR, 3)
         label(video, f"PHONE {conf:.0%}" if SHOW_DEBUG else "PHONE", x1, y1 - 28, PHONE_COLOR, 0.65)
 
-    # ---- Seat monitoring ----
-    # Each person can sit in only ONE seat: the seat whose centre is closest to the person's centre.
-    # (A wide person next to an empty seat must not make that empty seat look occupied.)
-    owner = {}
-    for pi, (b, _) in enumerate(persons, start=1):
-        pcx, pcy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
-        best_seat, best_d = None, None
-        for seat_name, z in zones.items():
-            if seated(z, b):
-                d = math.hypot(pcx - (z[0] + z[2]) / 2, pcy - (z[1] + z[3]) / 2)
-                if best_d is None or d < best_d:
-                    best_seat, best_d = seat_name, d
-        if best_seat is not None:
-            owner[pi] = best_seat
+    # ---- Alerts ----
+    # the student is back: stop the seat sound and banner now
+    if not any(rules.seat_alerted.values()) and any(st["occupied"] for st in rules.seats.values()):
+        if sound_kind == "seat_left":
+            stop_sound()
+        if banner["kind"] == "seat_left":
+            banner["until"] = 0
+    for a in alerts:
+        save_alert(a["type"], a["seat"], a["confidence"], a["duration"], frame)
 
+    # ---- Draw seats ----
     seat_rows = []
     for seat, zone in zones.items():
-        cover = max([overlap(zone, b) for b, _ in persons], default=0)
-        claimers = [pi for pi, seat_name in owner.items() if seat_name == seat]
-        here = len(claimers) > 0                                 # someone is sitting in the zone right now
-        if here:
-            last_seen[seat] = now
-            if present_since[seat] is None:
-                present_since[seat] = now
-        else:
-            present_since[seat] = None
-            if last_seen[seat] is None:
-                last_seen[seat] = now                            # grace period also at the start
-        if here:
-            # once the seat was empty, the student must stay back for RETURN_SECONDS
-            occupied = empty_since[seat] is None or now - present_since[seat] >= RETURN_SECONDS
-        else:
-            # a person who is only missed for a moment (detector dropout) still counts as seated
-            occupied = empty_since[seat] is None and now - last_seen[seat] <= HOLD_SECONDS
-        secs = 0
-        if occupied:
-            seat_alerted[seat] = False
-            empty_since[seat] = None
-            if not any(seat_alerted.values()):      # student is back: stop sound and banner now
-                if sound_kind == "seat_left":
-                    stop_sound()
-                if banner["kind"] == "seat_left":
-                    banner["until"] = 0
-            color = GREEN
-            text = nice(seat)
-        else:
-            if empty_since[seat] is None:
-                empty_since[seat] = last_seen[seat]  # the seat was left when the student was last seen
-                empty_events[seat] += 1
-            secs = now - empty_since[seat]
-            longest_empty[seat] = max(longest_empty[seat], secs)
-            color = RED
-            text = f"{nice(seat)} EMPTY"
-            if secs >= EMPTY_SECONDS and not seat_alerted[seat]:
-                seat_alerted[seat] = True
-                save_alert("seat_left", seat, 1.0, secs, frame)
-        end_empty[seat] = secs
+        st = rules.seats[seat]
+        color = GREEN if st["occupied"] else RED
+        text = nice(seat) if st["occupied"] else f"{nice(seat)} EMPTY"
         if SHOW_DEBUG:
-            text += f" ({cover:.0%}) <- " + (",".join(f"P{p}" for p in claimers) if claimers else "nobody")
+            text += f" ({st['cover']:.0%}) <- " + (",".join(f"P{p}" for p in st["claimers"]) or "nobody")
         zx1, zy1, zx2, zy2 = sc(zone, s)
         cv2.rectangle(video, (zx1, zy1), (zx2, zy2), color, 2)
         label(video, text, zx1 + 2, zy1 + 2, color, 0.6)       # label sits inside the zone
-        seat_rows.append((seat, occupied, secs))
-
-    # ---- Phone monitoring ----
-    # Each seat is counted on its own, so an alert at one seat does not hide a phone at another seat.
-    # The confidence comes from the latest sighting, because the phone can be missed in this exact frame.
-    frame_phones = {}
-    for box, conf in phones:
-        seat = seat_of(box)
-        frame_phones[seat] = max(conf, frame_phones.get(seat, 0))
-    phone_hist.append(frame_phones)
-    count = 0                                           # highest count of any seat (shown in the header)
-    for seat in {k for f in phone_hist for k in f}:
-        seen = [f[seat] for f in phone_hist if seat in f]
-        count = max(count, len(seen))
-        # "hall" can be the same phone just outside a seat zone, so it also waits for the other alerts
-        last = max(last_phone_alert.values(), default=-999.0) if seat == "hall" else last_phone_alert.get(seat, -999.0)
-        if len(seen) >= PHONE_NEEDED and now - last > PHONE_COOLDOWN:
-            save_alert("phone_detected", seat, seen[-1], 0, frame)
-            last_phone_alert[seat] = now
+        seat_rows.append((seat, st["occupied"], st["empty_sec"]))
 
     # ---------------- Build the screen ----------------
     canvas = np.full((total_h, total_w, 3), DARK, np.uint8)
@@ -526,7 +418,7 @@ print(f"Finished. Phone alerts: {counts['phone_detected']}, seat-left alerts: {c
 print(f"---- Seat summary (video length {elapsed:.1f}s, a seat-left alert needs {EMPTY_SECONDS}s empty) ----")
 for seat in zones:
     note = ""
-    if 0 < end_empty[seat] < EMPTY_SECONDS:
+    if 0 < rules.seats[seat]["empty_sec"] < EMPTY_SECONDS:
         note = "  <- still empty when the video ended, but not long enough for an alert"
-    print(f"{nice(seat)}: marked empty {empty_events[seat]} time(s), longest empty {longest_empty[seat]:.1f}s, "
-          f"empty at the end {end_empty[seat]:.1f}s{note}")
+    print(f"{nice(seat)}: marked empty {rules.empty_events[seat]} time(s), longest empty {rules.longest_empty[seat]:.1f}s, "
+          f"empty at the end {rules.seats[seat]['empty_sec']:.1f}s{note}")

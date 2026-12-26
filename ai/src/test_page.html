@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E-Invigilator AI test</title>
+<style>
+  body { font-family: "Segoe UI", system-ui, sans-serif; margin: 0; background: #f3f5fb; color: #1b2437; }
+  main { max-width: 1000px; margin: 0 auto; padding: 20px 16px 40px; }
+  h1 { font-size: 1.4rem; margin: 0 0 14px; }
+  h2 { font-size: 1rem; margin: 0 0 8px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+  input[type=text] { padding: 8px 10px; min-width: 230px; font: inherit; border: 1px solid #aab3cc; border-radius: 6px; }
+  button { padding: 8px 18px; font: inherit; border: 0; border-radius: 6px; background: #3b5bdb; color: #fff; cursor: pointer; }
+  #stop { background: #495057; }
+  #state { font-weight: 600; margin-bottom: 14px; }
+  .cols { display: flex; flex-wrap: wrap; gap: 24px; }
+  #view { width: 380px; max-width: 100%; min-height: 260px; background: #1b2437; border-radius: 6px; }
+  .side { flex: 1; min-width: 260px; }
+  .alert { display: flex; gap: 12px; margin-bottom: 12px; }
+  .alert img { width: 70px; border-radius: 4px; align-self: flex-start; }
+  .phone_detected b { color: #c92a2a; }
+  .seat_left b { color: #364fc7; }
+</style>
+</head>
+<body>
+<main>
+  <h1>E-Invigilator AI test</h1>
+  <div class="bar">
+    <label for="source">Video or camera (0 = webcam)</label>
+    <input type="text" id="source" value="videos/video2.mp4">
+    <label><input type="checkbox" id="realtime" checked> Play like a live camera</label>
+    <button id="start">Start</button>
+    <button id="stop">Stop</button>
+  </div>
+  <div id="state" role="status">Ready</div>
+  <div class="cols">
+    <img id="view" alt="Live picture">
+    <div class="side">
+      <h2>Seats</h2>
+      <div id="seats">-</div>
+      <h2 style="margin-top:18px">Alerts</h2>
+      <div id="alerts"></div>
+    </div>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let after = 0, streaming = false, topFps = 0;
+
+async function post(url, data) {
+  const r = await fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(data)});
+  const answer = await r.json();
+  if (!r.ok) throw new Error(answer.error);
+  return answer;
+}
+$("start").onclick = async () => {
+  try {
+    await post("/monitor/start", {examId: "test", source: $("source").value.trim(), realtime: $("realtime").checked});
+    $("alerts").replaceChildren();
+    topFps = 0;
+  } catch (e) { alertText(e.message); }
+};
+$("stop").onclick = () => post("/monitor/stop", {}).catch(e => alertText(e.message));
+function alertText(text) { $("state").textContent = text; }
+
+function addAlert(a) {
+  const row = document.createElement("div"), img = new Image(), text = document.createElement("div"), title = document.createElement("b");
+  row.className = "alert " + a.type;
+  img.src = "/alerts/" + a.alertId + "/snapshot.jpg";
+  img.alt = "";
+  title.textContent = (a.type === "phone_detected" ? "Phone detected" : "Seat left") + ", " + a.seat.replace("_", " ");
+  const when = a.videoSec === null ? new Date(a.time).toLocaleTimeString() : "video second " + a.videoSec;
+  text.append(title, document.createElement("br"), when, document.createElement("br"),
+              a.type === "phone_detected" ? "confidence " + Math.round(a.confidence * 100) + "%" : "empty for " + a.durationSec + " s");
+  row.append(img, text);
+  $("alerts").prepend(row);
+}
+async function tick() {
+  try {
+    const s = await (await fetch("/monitor/status")).json();
+    const on = s.state === "starting" || s.state === "running";
+    if (s.state !== "idle") {
+      if (s.fps) topFps = s.fps;
+      alertText("State: " + s.state + (s.error ? " (" + s.error + ")" : "") + ", speed: " + topFps + " frames per second, alerts: " + s.alertCount);
+      $("seats").textContent = s.seats.map(x => x.seat.replace("_", " ") + ": " + (x.occupied ? "occupied" : "empty " + Math.round(x.emptySec) + " s")).join(", ") || "-";
+    }
+    if (on && !streaming) $("view").src = "/monitor/stream?" + Date.now();
+    streaming = on;
+    for (const a of await (await fetch("/alerts?after=" + after)).json()) { after = a.no; addAlert(a); }
+  } catch (e) { alertText("The AI service is not running"); streaming = false; }
+  setTimeout(tick, 700);
+}
+tick();
+</script>
+</body>
+</html>
