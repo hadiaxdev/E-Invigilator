@@ -19,6 +19,9 @@
   .side { flex: 1; min-width: 260px; }
   .alert { display: flex; gap: 12px; margin-bottom: 12px; }
   .alert img { width: 70px; border-radius: 4px; align-self: flex-start; }
+  #faces { margin-top: 32px; padding-top: 20px; border-top: 1px solid #cdd4e6; }
+  #faces p { margin: 0 0 12px; }
+  #answer { font-weight: 600; }
   .phone_detected b { color: #c92a2a; }
   .seat_left b { color: #364fc7; }
 </style>
@@ -43,6 +46,20 @@
       <div id="alerts"></div>
     </div>
   </div>
+  <section id="faces">
+    <h2>Face check</h2>
+    <p>The photos go only to the AI service on this laptop and are not saved.</p>
+    <div class="bar">
+      <label for="known">1. Photos of one student</label>
+      <input type="file" id="known" accept="image/jpeg,image/png" multiple>
+    </div>
+    <div class="bar">
+      <label for="door">2. Photo at the entrance</label>
+      <input type="file" id="door" accept="image/jpeg,image/png">
+    </div>
+    <div class="bar"><button id="check">Check face</button></div>
+    <div id="answer" role="status"></div>
+  </section>
 </main>
 <script>
 const $ = id => document.getElementById(id);
@@ -91,6 +108,26 @@ async function tick() {
   } catch (e) { alertText("The AI service is not running"); streaming = false; }
   setTimeout(tick, 700);
 }
+const photoText = file => new Promise((done, fail) => {
+  const reader = new FileReader();
+  reader.onload = () => done(reader.result);
+  reader.onerror = () => fail(new Error("Could not read " + file.name));
+  reader.readAsDataURL(file);
+});
+$("check").onclick = async () => {
+  const known = [...$("known").files], door = $("door").files[0], show = text => $("answer").textContent = text;
+  if (!known.length || !door) return show("Choose photos in both fields first.");
+  $("check").disabled = true;
+  show("Checking...");
+  try {
+    const student = await post("/faces/embedding", {photos: await Promise.all(known.map(photoText))});
+    const r = await post("/faces/verify", {photo: await photoText(door), students: [{studentId: "test", embedding: student.embedding}]});
+    const names = {AUTHORIZED: "Authorized: same person", NOT_ON_LIST: "Not on the list: different person", NO_FACE: "Face not detected"};
+    show(names[r.result] + (r.distance === null ? "" : ", distance " + r.distance + " (limit 0.45)") +
+         ". Student photos used: " + student.photosUsed + " of " + known.length);
+  } catch (e) { show(e.message); }
+  $("check").disabled = false;
+};
 tick();
 </script>
 </body>

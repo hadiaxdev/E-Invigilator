@@ -2,6 +2,7 @@
 
 Face check at the entrance, empty-seat detection and phone detection.
 The web and mobile apps use it through the AI service, see [API.md](API.md).
+Test results and limits: [RESULTS.md](RESULTS.md). Viva notes: [VIVA.md](VIVA.md).
 The system only flags moments. A human makes the final decision.
 
 ## Setup (Windows, run inside the `ai` folder)
