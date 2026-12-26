@@ -1,6 +1,6 @@
-print("MONITOR V11 LOADED")
+print("MONITOR V12 LOADED")
 from ultralytics import YOLO
-import cv2, json, time, csv, os, wave, struct, math, winsound
+import cv2, json, time, csv, os, sys, wave, struct, math, winsound
 import numpy as np
 from collections import deque
 from datetime import datetime
@@ -8,7 +8,7 @@ from datetime import datetime
 # ---------------- Settings ----------------
 CAMERA_SOURCE = "videos/video1.mp4"        # 0 = laptop webcam | "http://192.168.1.5:8080/video" = phone | "videos/video1.mp4" = recorded video
 ZONES_FILE = "zones.json"
-INSTANT_MODE = False  # True = alert on first detection, False = filtered (8 of 10 frames, 20 s empty seat)
+INSTANT_MODE = False  # True = alert on first detection, False = filtered (3 of 10 frames, 20 s empty seat)
 SOUND_ON = True          # set False to mute alerts
 SOUND_SECONDS = 5        # maximum length of an alert sound
 EMPTY_SECONDS = 20       # seconds a seat must stay empty (used when INSTANT_MODE is False)
@@ -19,8 +19,8 @@ ZONE_MARGIN = 0.20       # the centre of the person must be inside the seat zone
 HOLD_SECONDS = 2.0       # a seat stays "occupied" this long after the person was last seen (ignores detection dropouts)
 RETURN_SECONDS = 0.5     # a student must be back in the seat this long before the seat counts as occupied again
 PHONE_FRAMES = 10        # window size for the phone filter
-PHONE_NEEDED = 8         # frames with a phone needed inside the window
-PHONE_COOLDOWN = 5       # seconds before another phone alert can fire
+PHONE_NEEDED = 3         # frames with a phone at the same seat needed inside the window (8 was too late: a phone in the hand is missed in many frames)
+PHONE_COOLDOWN = 5       # seconds before another phone alert can fire for the same seat
 BANNER_SECONDS = 5       # how long the alert stays on screen
 CAMERA_BACKEND = cv2.CAP_MSMF   # use the backend that worked on your laptop
 SHOW_DEBUG = False    # True = show person numbers, centres and which person claims each seat (for testing)
@@ -50,6 +50,9 @@ CARD = (62, 62, 62)
 HEADER_COLOR = (70, 45, 25)
 WHITE = (255, 255, 255)
 GREY = (190, 190, 190)
+
+if len(sys.argv) > 1:    # python src/monitor.py videos/video2.mp4   (0 = laptop webcam)
+    CAMERA_SOURCE = int(sys.argv[1]) if sys.argv[1].isdigit() else sys.argv[1]
 
 if INSTANT_MODE:
     EMPTY_SECONDS = 1
@@ -268,7 +271,7 @@ longest_empty = {s: 0.0 for s in zones}
 end_empty = {s: 0.0 for s in zones}
 seat_alerted = {s: False for s in zones}
 phone_hist = deque(maxlen=PHONE_FRAMES)
-last_phone_alert = -999.0
+last_phone_alert = {}                     # seat -> time of its last phone alert
 fullscreen = False
 layout = None
 frame_idx = 0
@@ -393,15 +396,22 @@ while True:
         seat_rows.append((seat, occupied, secs))
 
     # ---- Phone monitoring ----
-    # Keep the best phone of each frame (None = no phone), so an alert still has a place and a
-    # confidence when the phone is missed in the exact frame in which the alert fires.
-    phone_hist.append(max(phones, key=lambda p: p[1]) if phones else None)
-    seen = [p for p in phone_hist if p is not None]
-    count = len(seen)
-    if count >= PHONE_NEEDED and now - last_phone_alert > PHONE_COOLDOWN:
-        best_box, best_conf = seen[-1]                  # the most recent sighting
-        save_alert("phone_detected", seat_of(best_box), best_conf, 0, frame)
-        last_phone_alert = now
+    # Each seat is counted on its own, so an alert at one seat does not hide a phone at another seat.
+    # The confidence comes from the latest sighting, because the phone can be missed in this exact frame.
+    frame_phones = {}
+    for box, conf in phones:
+        seat = seat_of(box)
+        frame_phones[seat] = max(conf, frame_phones.get(seat, 0))
+    phone_hist.append(frame_phones)
+    count = 0                                           # highest count of any seat (shown in the header)
+    for seat in {k for f in phone_hist for k in f}:
+        seen = [f[seat] for f in phone_hist if seat in f]
+        count = max(count, len(seen))
+        # "hall" can be the same phone just outside a seat zone, so it also waits for the other alerts
+        last = max(last_phone_alert.values(), default=-999.0) if seat == "hall" else last_phone_alert.get(seat, -999.0)
+        if len(seen) >= PHONE_NEEDED and now - last > PHONE_COOLDOWN:
+            save_alert("phone_detected", seat, seen[-1], 0, frame)
+            last_phone_alert[seat] = now
 
     # ---------------- Build the screen ----------------
     canvas = np.full((total_h, total_w, 3), DARK, np.uint8)

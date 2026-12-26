@@ -23,6 +23,8 @@ If you see `No module named 'pkg_resources'`, run
 | `.\venv\Scripts\python.exe src\entry_checkup.py` | Face check at the entrance |
 | `.\venv\Scripts\python.exe src\setup_zones.py` | Marks the seat zones |
 | `.\venv\Scripts\python.exe src\monitor.py` | Watches seats and phones |
+| `.\venv\Scripts\python.exe src\monitor.py videos\video2.mp4` | The same for another video (`0` = webcam) |
+| `.\venv\Scripts\python.exe src\phone_check.py videos\video2.mp4` | Shows when the model sees a phone |
 | `.\venv\Scripts\python.exe src\evaluate_events.py` | Precision, recall and delay |
 | `.\venv\Scripts\python.exe -m streamlit run src\dashboard.py` | Old review dashboard |
 
