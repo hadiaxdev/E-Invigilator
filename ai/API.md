@@ -72,7 +72,7 @@ Errors look like `{"error": "text"}` with status 400, 401, 404, 409, 413, 415, 4
 | `source` | `0` = webcam, `"http://192.168.1.5:8080/video"` = phone camera, `"videos/video2.mp4"` = video file |
 | `zones` | `{"seat_1": [x1, y1, x2, y2]}` in camera pixels. Without it, `zones.json` is used. Zones fit only the camera position and picture size they were drawn for. |
 | `emptySeconds` | seat alert after this time, default 20 (3 for video files shorter than 30 seconds) |
-| `phoneNeeded` | phone sightings needed in 10 checked frames, 1 to 10, default 3 |
+| `phoneNeeded` | phone sightings needed in 10 checked frames, 1 to 10, default 3. One less when the laptop checks only a few frames per second. |
 | `realtime` | video files only. `true` (default): plays like a live camera, frames are skipped if the laptop is slow. `false`: every frame is checked, slower. Use `false` for the numbers in the report. |
 
 `POST /monitor/stop` with body `{}` stops it.

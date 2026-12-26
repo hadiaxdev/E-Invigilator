@@ -6,9 +6,13 @@ so both always give the same alerts. No camera, window or sound in this file.
 import math
 from collections import deque
 
-# What the detector looks for (0 = person, 67 = cell phone)
-PHONE_CLASS = 67
-DETECT = {"classes": [0, PHONE_CLASS], "conf": 0.4, "imgsz": 1280}   # a bigger imgsz finds small phones better but is slower
+# What the detector looks for (0 = person, 65 = remote control, 67 = cell phone).
+# The model often calls a phone that lies on the desk a remote control, so both count as a phone.
+PHONE_CLASSES = (65, 67)
+PHONE_CONF = 0.4         # lowest confidence for a phone
+PERSON_CONF = 0.4        # lowest confidence for a person who sits down on an empty seat
+PERSON_STAY_CONF = 0.2   # enough to believe that a seated student is still there (small or half hidden students get a low value)
+DETECT = {"classes": [0, *PHONE_CLASSES], "conf": PERSON_STAY_CONF, "imgsz": 1280}   # a bigger imgsz finds small phones better but is slower
 
 EMPTY_SECONDS = 20       # seconds a seat must stay empty before the alert
 SHORT_CLIP_SECONDS = 30  # a recorded video shorter than this is a "short clip"
@@ -19,6 +23,8 @@ HOLD_SECONDS = 2.0       # a seat stays "occupied" this long after the person wa
 RETURN_SECONDS = 0.5     # a student must be back in the seat this long before the seat counts as occupied again
 PHONE_FRAMES = 10        # window size for the phone filter
 PHONE_NEEDED = 3         # frames with a phone at the same seat needed inside the window (8 was too late: a phone in the hand is missed in many frames)
+PHONE_SECONDS = 3        # sightings older than this do not count (matters when only a few frames per second are checked)
+SLOW_GAP = 0.15          # with more seconds than this between two checked frames, one sighting less is enough
 PHONE_COOLDOWN = 5       # seconds before another phone alert can fire for the same seat
 
 
@@ -48,7 +54,10 @@ def split_boxes(boxes):
     """Turn a YOLO result (result.boxes) into two lists of (box, confidence): persons and phones."""
     persons, phones = [], []
     for box, cls, conf in zip(boxes.xyxy.tolist(), boxes.cls.tolist(), boxes.conf.tolist()):
-        (phones if int(cls) == PHONE_CLASS else persons).append((box, conf))
+        if int(cls) not in PHONE_CLASSES:
+            persons.append((box, conf))
+        elif conf >= PHONE_CONF:
+            phones.append((box, conf))
     return persons, phones
 
 
@@ -86,9 +95,11 @@ class AlertRules:
         # Each person can sit in only ONE seat: the seat whose centre is closest to the person's centre.
         # (A wide person next to an empty seat must not make that empty seat look occupied.)
         owner = {}
-        for pi, (box, _) in enumerate(persons, start=1):
+        # A person with a low confidence can keep a seat occupied, but cannot fill an empty one.
+        for pi, (box, conf) in enumerate(persons, start=1):
             options = [(math.dist(centre(box), centre(z)), i, s)
-                       for i, (s, z) in enumerate(self.zones.items()) if seated(z, box)]
+                       for i, (s, z) in enumerate(self.zones.items())
+                       if seated(z, box) and (conf >= PERSON_CONF or self._empty_since[s] is None)]
             if options:
                 owner[pi] = min(options)[2]
 
@@ -131,18 +142,23 @@ class AlertRules:
         for box, conf in phones:
             seat = self.seat_of(box)
             frame_phones[seat] = max(conf, frame_phones.get(seat, 0))
-        self._phone_hist.append(frame_phones)
+        self._phone_hist.append((now, frame_phones))
+        recent = [f for t, f in self._phone_hist if now - t <= PHONE_SECONDS]
+        # Frames that follow each other quickly look almost the same. When the laptop checks only a few
+        # frames per second, each sighting is stronger proof, and waiting for more takes too long.
+        gap = (now - self._phone_hist[0][0]) / max(1, len(self._phone_hist) - 1)
+        needed = max(1, self.phone_needed - 1) if gap > SLOW_GAP else self.phone_needed
         alerts = []
         self.phone_count = 0
-        for seat in sorted({k for f in self._phone_hist for k in f}, key=lambda k: (k == "hall", k)):
-            seen = [f[seat] for f in self._phone_hist if seat in f]
+        for seat in sorted({k for f in recent for k in f}, key=lambda k: (k == "hall", k)):
+            seen = [f[seat] for f in recent if seat in f]
             self.phone_count = max(self.phone_count, len(seen))
             # "hall" can be the same phone just outside a seat zone, so it also waits for the other alerts
             if seat == "hall":
                 last = max(self._last_phone_alert.values(), default=-math.inf)
             else:
                 last = self._last_phone_alert.get(seat, -math.inf)
-            if len(seen) >= self.phone_needed and now - last > PHONE_COOLDOWN:
+            if len(seen) >= needed and now - last > PHONE_COOLDOWN:
                 self._last_phone_alert[seat] = now
                 alerts.append({"type": "phone_detected", "seat": seat, "confidence": seen[-1], "duration": 0.0})
         return alerts

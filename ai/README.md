@@ -27,6 +27,7 @@ If you see `No module named 'pkg_resources'`, run
 | `.\venv\Scripts\python.exe src\monitor.py` | Watches seats and phones |
 | `.\venv\Scripts\python.exe src\monitor.py videos\video2.mp4` | The same for another video (`0` = webcam) |
 | `.\venv\Scripts\python.exe src\phone_check.py videos\video2.mp4` | Shows when the model sees a phone (`--model yolov8s.pt` tries a bigger model) |
+| `.\venv\Scripts\python.exe src\live_check.py` | Shows which alerts a live camera would give at the speed of this laptop |
 | `.\venv\Scripts\python.exe src\evaluate_events.py` | Precision, recall and delay |
 | `.\venv\Scripts\python.exe -m streamlit run src\dashboard.py` | Old review dashboard |
 

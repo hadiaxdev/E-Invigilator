@@ -338,9 +338,9 @@ def make_embedding(photos):
     """Photos of ONE student -> one average embedding (same method as enroll.py)."""
     if not isinstance(photos, list) or not 1 <= len(photos) <= 10:
         raise HTTPException(400, "'photos' must be a list of 1 to 10 photos")
+    pictures = [read_photo(text) for text in photos]
     fr, vectors, skipped = face_library(), [], []
-    for i, text in enumerate(photos, start=1):
-        img = read_photo(text)
+    for i, img in enumerate(pictures, start=1):
         with face_lock:
             found = fr.face_encodings(img)
         if len(found) == 1:
@@ -363,7 +363,7 @@ def verify_face(photo, students):
         vectors = np.empty(0)
     if vectors.shape != (len(students), 128) or not np.isfinite(vectors).all():
         raise HTTPException(400, "Every student needs 'studentId' and an 'embedding' of 128 numbers")
-    fr, img = face_library(), read_photo(photo)
+    img, fr = read_photo(photo), face_library()
     with face_lock:
         places = fr.face_locations(img)
         if not places:

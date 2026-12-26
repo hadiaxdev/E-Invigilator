@@ -44,6 +44,18 @@ class RulesTest(unittest.TestCase):
         self.assertEqual(play(AlertRules(ZONES), one * 2 + none * 20), [])
         self.assertEqual(play(AlertRules(ZONES), (one + none * 2) * 3), [(0.6, "phone_detected", "seat_1")])
 
+    def test_student_with_low_confidence_keeps_the_seat(self):
+        weak = (P2[0], 0.25)
+        self.assertEqual(play(AlertRules(ZONES, empty_seconds=3), [([P1, weak], [])] * 100), [])
+        # but a weak detection does not fill a seat that is already empty
+        frames = [([P1, P2], [])] * 5 + [([P1], [])] * 25 + [([P1, weak], [])] * 30
+        self.assertEqual([a[2] for a in play(AlertRules(ZONES, empty_seconds=3), frames)], ["seat_2"])
+
+    def test_slow_laptop_needs_two_sightings_within_three_seconds(self):
+        seen, none = [([P1, P2], [PHONE_1])], [([P1, P2], [])]
+        self.assertEqual(play(AlertRules(ZONES), none * 4 + seen + none * 2 + seen, fps=2), [(3.5, "phone_detected", "seat_1")])
+        self.assertEqual(play(AlertRules(ZONES), none * 4 + seen + none * 7 + seen, fps=2), [])
+
     def test_phone_at_second_seat_is_not_hidden_by_the_first(self):
         frames = [([P1, P2], [PHONE_1])] * 5 + [([P1, P2], [PHONE_2])] * 5
         self.assertEqual([a[2] for a in play(AlertRules(ZONES), frames)], ["seat_1", "seat_2"])
