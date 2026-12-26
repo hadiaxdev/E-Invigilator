@@ -6,13 +6,12 @@ so both always give the same alerts. No camera, window or sound in this file.
 import math
 from collections import deque
 
-# What the detector looks for (0 = person, 65 = remote control, 67 = cell phone).
-# The model often calls a phone that lies on the desk a remote control, so both count as a phone.
-PHONE_CLASSES = (65, 67)
+# What the detector looks for (0 = person, 67 = cell phone)
+PHONE_CLASS = 67
 PHONE_CONF = 0.4         # lowest confidence for a phone
 PERSON_CONF = 0.4        # lowest confidence for a person who sits down on an empty seat
 PERSON_STAY_CONF = 0.2   # enough to believe that a seated student is still there (small or half hidden students get a low value)
-DETECT = {"classes": [0, *PHONE_CLASSES], "conf": PERSON_STAY_CONF, "imgsz": 1280}   # a bigger imgsz finds small phones better but is slower
+DETECT = {"classes": [0, PHONE_CLASS], "conf": PERSON_STAY_CONF, "imgsz": 1280}   # a bigger imgsz finds small phones better but is slower
 
 EMPTY_SECONDS = 20       # seconds a seat must stay empty before the alert
 SHORT_CLIP_SECONDS = 30  # a recorded video shorter than this is a "short clip"
@@ -54,7 +53,7 @@ def split_boxes(boxes):
     """Turn a YOLO result (result.boxes) into two lists of (box, confidence): persons and phones."""
     persons, phones = [], []
     for box, cls, conf in zip(boxes.xyxy.tolist(), boxes.cls.tolist(), boxes.conf.tolist()):
-        if int(cls) not in PHONE_CLASSES:
+        if int(cls) != PHONE_CLASS:
             persons.append((box, conf))
         elif conf >= PHONE_CONF:
             phones.append((box, conf))

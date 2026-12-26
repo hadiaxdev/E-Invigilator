@@ -1,4 +1,4 @@
-"""Which alerts would a live camera give on this laptop? Compares detector sizes on the test videos.
+"""Which alerts would a live camera give on this laptop? Tries the rules on the test videos.
 
 Run from the ai folder:  python src/live_check.py videos/video1.mp4 videos/video2.mp4 videos/video3.mp4
 
@@ -14,18 +14,20 @@ import time
 
 import cv2
 
-from rules import DETECT, EMPTY_SECONDS, PERSON_CONF, SHORT_CLIP_EMPTY, SHORT_CLIP_SECONDS, AlertRules, seated, split_boxes
+from rules import DETECT, EMPTY_SECONDS, PERSON_CONF, PHONE_CLASS, PHONE_CONF, SHORT_CLIP_EMPTY, SHORT_CLIP_SECONDS, AlertRules, seated
 
-SIZES = [1280, 960, 832]
+SIZES = [DETECT["imgsz"]]      # add 960 or 832 to compare smaller pictures
+TRY_CONF = sorted({PHONE_CONF, 0.4, 0.5, 0.6})      # phone confidence limits to compare
+REMOTE_CLASS = 65              # only shown, never counted: does the model mix up a phone and a remote control?
 LOOKS_PER_SECOND = 20      # detections stored per second of video
 RUNS = 5
 EXTRA_SECONDS = 0.02       # reading and drawing, on top of the detector
 
 
 def look(model, video, size):
-    """Return {"ms": time per frame, "length": seconds, "frames": [[time, persons, phones], ...]}"""
+    """Return {"ms": time per frame, "length": seconds, "frames": [[time, persons, phones, remotes], ...]}"""
     name = os.path.splitext(os.path.basename(video))[0]
-    path = f"results/live_check_{name}_{size}.json"
+    path = f"results/live_check_{name}_{size}_v2.json"
     if os.path.exists(path):
         with open(path) as f:
             return json.load(f)
@@ -35,7 +37,7 @@ def look(model, video, size):
     fps = cap.get(cv2.CAP_PROP_FPS) or 30
     total = cap.get(cv2.CAP_PROP_FRAME_COUNT) / fps
     step = max(1, round(fps / LOOKS_PER_SECOND))
-    settings = {**DETECT, "imgsz": size}
+    settings = {**DETECT, "classes": [0, REMOTE_CLASS, PHONE_CLASS], "imgsz": size}
     n, spent, frames = 0, 0.0, []
     while True:
         ok, frame = cap.read()
@@ -49,7 +51,10 @@ def look(model, video, size):
         start = time.perf_counter()
         boxes = model(frame, **settings, verbose=False)[0].boxes
         spent += time.perf_counter() - start
-        frames.append([n / fps, *split_boxes(boxes)])
+        found = {0: [], PHONE_CLASS: [], REMOTE_CLASS: []}
+        for box, cls, conf in zip(boxes.xyxy.tolist(), boxes.cls.tolist(), boxes.conf.tolist()):
+            found[int(cls)].append((box, conf))
+        frames.append([n / fps, found[0], found[PHONE_CLASS], found[REMOTE_CLASS]])
         if len(frames) % 40 == 0:
             print(f"  {name}, size {size}: {n / fps:.0f}s of {total:.0f}s", flush=True)
     cap.release()
@@ -62,11 +67,12 @@ def look(model, video, size):
     return data
 
 
-def play_live(data, zones, offset):
+def play_live(data, zones, offset, phone_conf):
     """Play the stored detections like the service does: check a frame, then take the newest one."""
     empty = SHORT_CLIP_EMPTY if data["length"] < SHORT_CLIP_SECONDS else EMPTY_SECONDS
     rules, alerts, free_at = AlertRules(zones, empty_seconds=empty), [], offset
-    for t, persons, phones in data["frames"]:
+    for t, persons, phones, _ in data["frames"]:
+        phones = [p for p in phones if p[1] >= phone_conf]
         if t < free_at:
             continue
         free_at = t + data["ms"] / 1000 + EXTRA_SECONDS
@@ -77,27 +83,28 @@ def play_live(data, zones, offset):
 def report(data, zones):
     frames = data["frames"]
     for seat, zone in zones.items():
-        strong = sum(any(c >= PERSON_CONF and seated(zone, b) for b, c in p) for _, p, _ in frames)
-        weak = sum(any(seated(zone, b) for b, _ in p) for _, p, _ in frames)
+        strong = sum(any(c >= PERSON_CONF and seated(zone, b) for b, c in p) for _, p, _, _ in frames)
+        weak = sum(any(seated(zone, b) for b, _ in p) for _, p, _, _ in frames)
         print(f"    {seat}: person seen in {strong / len(frames):.0%} of the frames, with low confidence {weak / len(frames):.0%}")
-    seconds = {}
     rules = AlertRules(zones)
-    for t, _, phones in frames:
-        for box, _ in phones:
-            key = (rules.seat_of(box), int(t))
-            seconds[key] = seconds.get(key, 0) + 1
-    print("    phone seen (second x frames): " + (", ".join(f"{s} {t}s x{k}" for (s, t), k in sorted(seconds.items())) or "never"))
-    found = {}
-    for run in range(RUNS):
-        period = data["ms"] / 1000 + EXTRA_SECONDS
-        for kind, seat, t in play_live(data, zones, run * period / RUNS):
-            found.setdefault((kind, seat), {}).setdefault(run, []).append(t)
-    if not found:
-        print("    LIVE: no alerts")
-    for (kind, seat), runs in sorted(found.items()):
-        first = [ts[0] for ts in runs.values()]
-        print(f"    LIVE: {kind} {seat}: in {len(runs)} of {RUNS} runs, first at {min(first):.1f}-{max(first):.1f}s, "
-              f"{sum(map(len, runs.values())) / len(runs):.1f} alerts per run")
+    for label, index in (("phone", 2), ("remote (not counted)", 3)):
+        seconds = {}
+        for frame in frames:
+            for box, conf in frame[index]:
+                if conf >= 0.4:
+                    seconds.setdefault((rules.seat_of(box), int(frame[0])), []).append(conf)
+        print(f"    {label} seen: " + (", ".join(
+            f"{seat} {t}s x{len(c)} (best {max(c):.2f})" for (seat, t), c in sorted(seconds.items())) or "never"))
+    period = data["ms"] / 1000 + EXTRA_SECONDS
+    for limit in TRY_CONF:
+        found = {}
+        for run in range(RUNS):
+            for kind, seat, t in play_live(data, zones, run * period / RUNS, limit):
+                found.setdefault((kind, seat), {}).setdefault(run, []).append(t)
+        print(f"    LIVE with phone limit {limit:.1f}{' (used now)' if limit == PHONE_CONF else ''}:" + ("" if found else " no alerts"))
+        for (kind, seat), runs in sorted(found.items()):
+            first = [ts[0] for ts in runs.values()]
+            print(f"      {kind} {seat}: in {len(runs)} of {RUNS} runs, first at {min(first):.1f}-{max(first):.1f}s")
 
 
 def main():
