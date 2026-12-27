@@ -1,8 +1,8 @@
-// Alerts and entry records of all exams, with filters: /admin/records?show=alerts
-import { useLocalSearchParams } from "expo-router";
+// The alerts or the entry records of all exams, with filters: /admin/records?show=alerts or entries
+import { Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { AlertRow, EntryRow } from "../../components/rows";
-import { Body, Button, Choice, ErrorText, Loading, Screen, Select, Small } from "../../components/ui";
+import { Body, Button, ErrorText, Loading, Screen, Select, Small } from "../../components/ui";
 import { api } from "../../lib/api";
 import { ALERT_STATUS } from "../../lib/format";
 import { dayLabel, dayOf } from "../../lib/plan";
@@ -18,12 +18,17 @@ function choices(rows, value, label, all) {
 }
 
 export default function Records() {
-  const params = useLocalSearchParams();
-  const [show, setShow] = useState(params.show === "entries" ? "entries" : "alerts");
-  const { data, error } = useLoad(async () => {
-    const [alerts, entries] = await Promise.all([api.allAlerts(), api.allEntries()]);
-    return { alerts, entries };
-  }, 10);
+  const show = useLocalSearchParams().show === "entries" ? "entries" : "alerts";
+  return (
+    <>
+      <Stack.Screen options={{ title: show === "alerts" ? "Alerts" : "Entry records" }} />
+      <List key={show} show={show} />
+    </>
+  );
+}
+
+function List({ show }) {
+  const { data, error } = useLoad(show === "alerts" ? api.allAlerts : api.allEntries, 10);
   const [filter, setFilter] = useState(NONE);
   const [count, setCount] = useState(PAGE);
 
@@ -31,13 +36,8 @@ export default function Records() {
     setFilter({ ...filter, [name]: value });
     setCount(PAGE);
   };
-  const change = (value) => {
-    setShow(value);
-    setFilter(NONE);
-    setCount(PAGE);
-  };
 
-  const rows = data?.[show] ?? [];
+  const rows = data ?? [];
   const shown = rows.filter((row) =>
     (!filter.exam || row.examId === filter.exam)
     && (!filter.student || row.studentId === filter.student)
@@ -46,7 +46,6 @@ export default function Records() {
 
   return (
     <Screen>
-      <Choice options={{ alerts: "Alerts", entries: "Entry records" }} value={show} onChange={change} />
       <ErrorText>{error}</ErrorText>
       {!data && !error && <Loading />}
       {data && (

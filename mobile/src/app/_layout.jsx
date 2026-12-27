@@ -1,12 +1,17 @@
 // The frame around every screen. Without a login only the login screen exists.
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { useCallback, useState } from "react";
+import { MenuButton, SideBar } from "../components/SideBar";
 import { Loading, colors } from "../components/ui";
 import { AlertWatch } from "../lib/alertWatch";
 import { SessionProvider, useSession } from "../lib/session";
 
 function Screens() {
   const { ready, user, isAdmin } = useSession();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
+  const menu = () => <MenuButton onPress={() => setMenuOpen(true)} />;
   if (!ready) return <Loading />;
   return (
     <>
@@ -21,7 +26,7 @@ function Screens() {
           <Stack.Screen name="login" options={{ headerShown: false }} />
         </Stack.Protected>
         <Stack.Protected guard={Boolean(user)}>
-          <Stack.Screen name="index" options={{ title: isAdmin ? "Exams" : "My exams" }} />
+          <Stack.Screen name="index" options={{ title: isAdmin ? "Exams" : "My exams", headerLeft: isAdmin ? menu : undefined }} />
           <Stack.Screen name="exam/[examId]/index" options={{ title: "Exam" }} />
           <Stack.Screen name="exam/[examId]/consent" options={{ title: "Before the camera" }} />
           <Stack.Screen name="exam/[examId]/door" options={{ title: "Check at the door" }} />
@@ -30,16 +35,17 @@ function Screens() {
           <Stack.Screen name="alert/[alertId]" options={{ title: "Alert" }} />
         </Stack.Protected>
         <Stack.Protected guard={isAdmin}>
-          <Stack.Screen name="admin/students" options={{ title: "Students" }} />
+          <Stack.Screen name="admin/students" options={{ title: "Students", headerRight: menu }} />
           <Stack.Screen name="admin/student" options={{ title: "Student" }} />
           <Stack.Screen name="admin/face" options={{ title: "Register the face" }} />
           <Stack.Screen name="admin/exam" options={{ title: "Plan an exam" }} />
-          <Stack.Screen name="admin/invigilators" options={{ title: "Invigilators" }} />
+          <Stack.Screen name="admin/invigilators" options={{ title: "Invigilators", headerRight: menu }} />
           <Stack.Screen name="admin/invigilator" options={{ title: "New invigilator" }} />
-          <Stack.Screen name="admin/records" options={{ title: "Records" }} />
-          <Stack.Screen name="admin/charts" options={{ title: "Charts" }} />
+          <Stack.Screen name="admin/records" options={{ title: "Records", headerRight: menu }} />
+          <Stack.Screen name="admin/charts" options={{ title: "Charts", headerRight: menu }} />
         </Stack.Protected>
       </Stack>
+      {isAdmin && <SideBar open={menuOpen} onClose={closeMenu} />}
       {user && <AlertWatch key={user.id} />}
     </>
   );

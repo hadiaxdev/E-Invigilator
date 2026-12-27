@@ -43,6 +43,8 @@ Sirf admin ke liye (`src/app/admin/`):
 | `records.jsx` | sab alerts aur entry records, filters ke saath |
 | `charts.jsx` | teen charts |
 
+Admin ka menu `src/components/SideBar.jsx` mein hai. Woh `Animated` se bayen taraf se andar aata hai.
+
 ## Face check ka safar
 
 1. `CameraView` photo leta hai.

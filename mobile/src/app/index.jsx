@@ -1,5 +1,5 @@
 // The exams: running, coming up, and past sessions.
-// An invigilator sees only their own. An admin sees all, and the menu for the admin work.
+// An invigilator sees only their own. An admin sees all, and opens the other work from the side bar.
 import { Stack, useRouter } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import { Button, ErrorText, Heading, Loading, Row, Screen, Small, Tag, Title, colors } from "../components/ui";
@@ -30,25 +30,9 @@ function Group({ title, exams }) {
   );
 }
 
-const MENU = [
-  ["Students", "/admin/students"], ["Invigilators", "/admin/invigilators"],
-  ["Alerts", "/admin/records?show=alerts"], ["Entry records", "/admin/records?show=entries"],
-  ["Charts", "/admin/charts"], ["New exam", "/admin/exam"],
-];
-
-function AdminMenu() {
-  const router = useRouter();
-  return (
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-      {MENU.map(([title, address]) => (
-        <Button key={title} title={title} onPress={() => router.push(address)} style={{ flexGrow: 1, flexBasis: "45%" }} />
-      ))}
-    </View>
-  );
-}
-
 export default function Exams() {
   const { user, isAdmin, logout } = useSession();
+  const router = useRouter();
   const { data: exams, error } = useLoad(api.exams, 10);
   const having = (status) => (exams ?? []).filter((exam) => exam.status === status);
 
@@ -56,7 +40,7 @@ export default function Exams() {
     <Screen>
       <Stack.Screen
         options={{
-          headerRight: () => (
+          headerRight: isAdmin ? undefined : () => (
             <Pressable accessibilityRole="button" onPress={logout} hitSlop={12} style={{ paddingHorizontal: 12 }}>
               <Text style={{ color: colors.chalk, fontSize: 16 }}>Log out</Text>
             </Pressable>
@@ -64,7 +48,7 @@ export default function Exams() {
         }}
       />
       <Title>{user?.name}</Title>
-      {isAdmin && <AdminMenu />}
+      {isAdmin && <Button title="New exam" kind="main" onPress={() => router.push("/admin/exam")} />}
       <ErrorText>{error}</ErrorText>
       {!exams && !error && <Loading />}
       {exams?.length === 0 && (

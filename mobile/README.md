@@ -51,6 +51,7 @@ For this, `server\.env` needs `WEB_ORIGIN=http://localhost:5173,http://localhost
 |---|---|
 | `src/app/` | one file per screen. The file name is the address of the screen. |
 | `src/app/admin/` | the screens that only an admin can open |
+| `src/components/SideBar.jsx` | the menu of the admin |
 | `src/components/ui.jsx` | buttons, cards, dialogs and colours |
 | `src/lib/api.js` | the only file that talks to the backend |
 | `src/lib/session.jsx` | login, server address, consent |
