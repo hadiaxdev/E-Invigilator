@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { alertsByMinute, alertsByType, alertsPerExam } from "../src/lib/stats.js";
-import { dayRange, seatLabel } from "../src/lib/format.js";
+import { dayRange, initials, seatLabel, timeLeft } from "../src/lib/format.js";
 
 const exams = [
   { id: "e1", course: "Networks", title: "Midterm", status: "finished", startsAt: "2026-01-05T09:00:00.000Z" },
@@ -18,7 +18,7 @@ test("alerts per exam leaves out exams that have not started", () => {
 });
 
 test("alerts by type counts phones and seats", () => {
-  assert.deepEqual(alertsByType(alerts).map((r) => r.phone + r.seat), [1, 2]);
+  assert.deepEqual(alertsByType(alerts).map((r) => r.value), [1, 2]);
 });
 
 test("alerts by minute puts minute 15 in the second slot and keeps empty slots", () => {
@@ -32,6 +32,11 @@ test("alerts by minute puts minute 15 in the second slot and keeps empty slots",
 test("small helpers", () => {
   assert.equal(seatLabel("seat_2"), "Seat 2");
   assert.equal(seatLabel("hall"), "Hall");
+  assert.equal(initials("Demo Admin"), "DA");
+  const now = Date.parse("2026-01-05T09:00:00.000Z");
+  assert.equal(timeLeft("2026-01-05T10:15:00.000Z", now), "1 h 15 min");
+  assert.equal(timeLeft("2026-01-05T09:30:00.000Z", now), "30 min");
+  assert.equal(timeLeft("2026-01-05T09:00:00.000Z", now), "Time is over");
   const { from, to } = dayRange("2026-01-05");
   assert.equal(Date.parse(to) - Date.parse(from), 24 * 60 * 60 * 1000);
 });

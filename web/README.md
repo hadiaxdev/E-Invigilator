@@ -31,6 +31,7 @@ These accounts exist only in the sample data. "Reset sample data" at the top sta
 | `src/pages/` | one file per screen |
 | `src/components/` | pieces that several screens share |
 | `src/lib/` | login state, notifications, chart counting, dates |
+| `src/fonts/` | the fonts, so that nothing is loaded from the internet |
 | `tests/` | tests of the counting: `npm.cmd test` |
 
 ## Switch to the real backend

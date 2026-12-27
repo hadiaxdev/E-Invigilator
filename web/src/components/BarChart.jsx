@@ -7,7 +7,7 @@ const SERIES = [
   { key: "seat", name: "Seat left", dot: "seat_left" },
 ];
 
-export default function BarChart({ title, labelTitle, rows, upright = false, legend = true }) {
+export default function BarChart({ title, labelTitle, rows, upright = false }) {
   const [asTable, setAsTable] = useState(false);
   const total = (row) => row.phone + row.seat;
   const max = Math.max(1, ...rows.map(total));
@@ -32,13 +32,11 @@ export default function BarChart({ title, labelTitle, rows, upright = false, leg
         </table>
       ) : (
         <>
-          {legend && (
-            <p className="legend">
-              {SERIES.map((s) => (
-                <span key={s.key}><i className={`dot ${s.dot}`} aria-hidden="true" />{s.name}</span>
-              ))}
-            </p>
-          )}
+          <p className="legend">
+            {SERIES.map((s) => (
+              <span key={s.key}><i className={`dot ${s.dot}`} aria-hidden="true" />{s.name}</span>
+            ))}
+          </p>
           <div className={upright ? "bars upright" : "bars"}>
             {rows.map((row) => (
               <div

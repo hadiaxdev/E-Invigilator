@@ -5,6 +5,7 @@ import { useNotifications } from "../lib/notifications.jsx";
 import { alertsByMinute, alertsByType, alertsPerExam } from "../lib/stats.js";
 import { ErrorText, FilterSelect, PageHead, examOptions } from "../components/Parts.jsx";
 import BarChart from "../components/BarChart.jsx";
+import Donut from "../components/Donut.jsx";
 
 export default function Charts() {
   const { waiting } = useNotifications();
@@ -25,7 +26,7 @@ export default function Charts() {
       {exams.data && alerts.data && (
         <div className="charts">
           <BarChart title="Alerts per exam" labelTitle="Exam" rows={alertsPerExam(shownExams, alerts.data)} />
-          <BarChart title="Alerts by type" labelTitle="Type" rows={alertsByType(alerts.data)} legend={false} />
+          <Donut title="Alerts by type" parts={alertsByType(alerts.data)} />
           <BarChart title="Alerts by time during the exam" labelTitle="Minutes after the start" rows={alertsByMinute(shownExams, alerts.data)} upright />
         </div>
       )}

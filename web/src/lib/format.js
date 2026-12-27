@@ -43,6 +43,18 @@ export const alertDetail = (alert) =>
     ? `Seat empty for ${Math.round(alert.durationSec)} seconds`
     : `Phone, ${percent(alert.confidence)} confidence`;
 
+// How long a running exam still has. "now" is a time in milliseconds.
+export function timeLeft(endsAt, now) {
+  const minutes = Math.ceil((Date.parse(endsAt) - now) / 60000);
+  if (minutes <= 0) return "Time is over";
+  const hours = Math.floor(minutes / 60);
+  return hours ? `${hours} h ${minutes % 60} min` : `${minutes} min`;
+}
+
+// "Demo Admin" -> "DA"
+export const initials = (name) =>
+  name.split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0].toUpperCase()).join("");
+
 // A date field gives "2026-12-26" in local time. The API wants the start and end of that day in UTC.
 export function dayRange(day) {
   if (!day) return {};

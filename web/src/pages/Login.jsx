@@ -2,6 +2,7 @@ import { useState } from "react";
 import { usingSampleData } from "../api/index.js";
 import { DEMO_PASSWORD } from "../api/mockApi.js";
 import { useAuth } from "../lib/auth.jsx";
+import Icon from "../components/Icon.jsx";
 import { ErrorText, Field } from "../components/Parts.jsx";
 
 export default function Login() {
@@ -30,7 +31,7 @@ export default function Login() {
   return (
     <div className="login">
       <section className="login-board">
-        <p className="brand">E-Invigilator</p>
+        <p className="brand"><Icon name="eye" />E-Invigilator</p>
         <h1>The camera points out a moment. The teacher decides.</h1>
       </section>
       <form className="login-form" onSubmit={submit}>

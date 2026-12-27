@@ -1,10 +1,14 @@
 // Small pieces that several screens use.
+import Icon from "./Icon.jsx";
 import { ALERT_STATUS, ALERT_TYPES, EXAM_STATUS, examLabel } from "../lib/format.js";
 
-export function PageHead({ title, children }) {
+export function PageHead({ title, lead, children }) {
   return (
     <header className="page-head">
-      <h1>{title}</h1>
+      <div>
+        <h1>{title}</h1>
+        {lead && <p className="lead">{lead}</p>}
+      </div>
       {children}
     </header>
   );
@@ -16,8 +20,8 @@ export function ErrorText({ children }) {
 
 export function AlertType({ type }) {
   return (
-    <span className="alert-type">
-      <i className={`dot ${type}`} aria-hidden="true" />
+    <span className={`badge type-${type}`}>
+      <Icon name={type} />
       {ALERT_TYPES[type] ?? type}
     </span>
   );

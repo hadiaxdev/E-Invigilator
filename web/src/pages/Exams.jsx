@@ -5,6 +5,7 @@ import { useAuth } from "../lib/auth.jsx";
 import { useLoad } from "../lib/useLoad.js";
 import { examLabel, formatDate, formatTime, seatLabel } from "../lib/format.js";
 import { ErrorText, ExamStatus, PageHead } from "../components/Parts.jsx";
+import Icon from "../components/Icon.jsx";
 import Dialog from "../components/Dialog.jsx";
 
 export default function Exams() {
@@ -17,7 +18,7 @@ export default function Exams() {
   return (
     <>
       <PageHead title="Exams">
-        {isAdmin && <Link className="button primary" to="/exams/new">Create exam</Link>}
+        {isAdmin && <Link className="button primary" to="/exams/new"><Icon name="plus" />Create exam</Link>}
       </PageHead>
       <ErrorText>{exams.error || students.error}</ErrorText>
 

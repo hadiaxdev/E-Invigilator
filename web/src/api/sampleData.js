@@ -118,10 +118,10 @@ export function makeAlert({ alertId, exam, type, seat, confidence, durationSec, 
 // A drawing instead of a camera picture, so that no real face is ever in the demo.
 export function sampleSnapshot(alert) {
   const person = alert.type === "seat_left" ? "" :
-    `<circle cx="160" cy="78" r="24" fill="#8fa39b"/><path d="M116 150q0-44 44-44t44 44z" fill="#8fa39b"/>`;
+    `<circle cx="160" cy="78" r="24" fill="#5f7f74"/><path d="M116 150q0-44 44-44t44 44z" fill="#5f7f74"/>`;
   const mark = alert.type === "phone_detected"
-    ? `<rect x="206" y="128" width="14" height="24" rx="3" fill="#26332f"/><rect x="196" y="119" width="34" height="42" fill="none" stroke="#f47230" stroke-width="3"/>`
-    : `<rect x="96" y="40" width="128" height="150" fill="none" stroke="#257de0" stroke-width="3" stroke-dasharray="8 5"/>`;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220"><rect width="320" height="220" fill="#dfe6e1"/><rect x="126" y="96" width="68" height="70" rx="8" fill="#c3cec8"/>${person}<rect x="70" y="150" width="180" height="14" fill="#a98f6b"/><rect x="82" y="164" width="8" height="44" fill="#8b7455"/><rect x="230" y="164" width="8" height="44" fill="#8b7455"/><rect x="136" y="142" width="46" height="8" fill="#fff"/>${mark}<text x="10" y="18" font-family="sans-serif" font-size="11" fill="#43534c">Sample drawing, not a camera picture</text></svg>`;
+    ? `<rect x="206" y="128" width="14" height="24" rx="3" fill="#26332f"/><rect x="196" y="119" width="34" height="42" fill="none" stroke="#a23e18" stroke-width="3"/>`
+    : `<rect x="96" y="40" width="128" height="150" fill="none" stroke="#d99a2b" stroke-width="3" stroke-dasharray="8 5"/>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220"><rect width="320" height="220" fill="#ece8e1"/><rect x="126" y="96" width="68" height="70" rx="8" fill="#d6d0c6"/>${person}<rect x="70" y="150" width="180" height="14" fill="#a98f6b"/><rect x="82" y="164" width="8" height="44" fill="#8b7455"/><rect x="230" y="164" width="8" height="44" fill="#8b7455"/><rect x="136" y="142" width="46" height="8" fill="#fff"/>${mark}<text x="10" y="18" font-family="sans-serif" font-size="11" fill="#43534c">Sample drawing, not a camera picture</text></svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }

@@ -23,8 +23,8 @@ export function alertsPerExam(exams, alerts) {
 export function alertsByType(alerts) {
   const { phone, seat } = countBoth(alerts);
   return [
-    { label: "Phone in view", phone, seat: 0 },
-    { label: "Seat left", phone: 0, seat },
+    { type: "phone_detected", label: "Phone in view", value: phone },
+    { type: "seat_left", label: "Seat left", value: seat },
   ];
 }
 

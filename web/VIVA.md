@@ -23,7 +23,9 @@ Koi screen khud `fetch` nahi karti. Sab `src/api/index.js` se guzarta hai. Is li
 | `src/lib/useLoad.js` | data mangwana aur error pakarna, har screen isay use karti hai |
 | `src/lib/stats.js` | charts ki ginti |
 | `src/pages/Alerts.jsx` | alert review: filters, tasveer, "ignore" ya "follow-up" |
-| `src/components/BarChart.jsx` | chart, bina kisi chart library ke |
+| `src/components/AlertReview.jsx` | ek alert ka card: tasveer, note aur do buttons. Overview aur Alerts dono isay use karte hain |
+| `src/components/BarChart.jsx`, `Donut.jsx` | charts, bina kisi chart library ke |
+| `src/styles.css` | rang, fonts aur layout. Sab rang file ke shuru mein ek jagah likhe hain |
 
 ## React ke lafz
 
