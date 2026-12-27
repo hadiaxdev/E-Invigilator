@@ -1,0 +1,39 @@
+{
+  "expo": {
+    "name": "E-Invigilator",
+    "slug": "e-invigilator",
+    "version": "0.1.0",
+    "scheme": "einvigilator",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.einvigilator.app",
+      "infoPlist": { "NSAppTransportSecurity": { "NSAllowsLocalNetworking": true } }
+    },
+    "android": { "package": "com.einvigilator.app", "permissions": ["android.permission.VIBRATE"] },
+    "web": { "output": "single" },
+    "plugins": [
+      ["expo-router", {}],
+      "expo-secure-store",
+      "expo-font",
+      ["expo-audio", { "microphonePermission": false, "recordAudioAndroid": false }],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "The camera takes photos of students, to register a face and to compare it with the exam list.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "The admin can choose photos of a student to register the face.",
+          "cameraPermission": "The camera takes photos of students, to register a face and to compare it with the exam list.",
+          "microphonePermission": false
+        }
+      ],
+      ["expo-build-properties", { "android": { "usesCleartextTraffic": true } }]
+    ]
+  }
+}
