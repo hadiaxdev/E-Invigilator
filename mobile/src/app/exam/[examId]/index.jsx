@@ -3,12 +3,22 @@ import { useKeepAwake } from "expo-keep-awake";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { StyleSheet, Text } from "react-native";
+import { EntryRow } from "../../../components/rows";
 import { Body, Button, Card, Dialog, ErrorText, Heading, Loading, Row, Screen, Small, Tag, Title, colors } from "../../../components/ui";
 import { api } from "../../../lib/api";
-import { ENTRY_RESULTS, clock, duration, examLabel, formatDate, formatTime, lastEntries } from "../../../lib/format";
+import { clock, countStudents, duration, examLabel, formatDate, formatTime, lastEntries } from "../../../lib/format";
 import { useSession } from "../../../lib/session";
 import { useExam } from "../../../lib/useExam";
 import { useLoad } from "../../../lib/useLoad";
+
+const QUESTIONS = {
+  start: { title: "Start the exam now?", button: "Start" },
+  end: {
+    title: "End the exam now?", button: "End the exam",
+    text: "The hall camera stops, and the exam cannot be started again.",
+  },
+  delete: { title: "Delete this exam?", button: "Delete the exam", text: "This cannot be undone." },
+};
 
 function Time({ exam }) {
   useKeepAwake(undefined, { suppressDeactivateWarnings: true }); // the phone must not sleep, or no alert would ring
@@ -29,28 +39,15 @@ function Time({ exam }) {
   );
 }
 
-function EntryRow({ entry }) {
-  const by = entry.manualOverride ? "decided by the invigilator" : ENTRY_RESULTS[entry.result].toLowerCase();
-  return (
-    <Card style={{ flexDirection: "row", alignItems: "center", paddingVertical: 10 }}>
-      <Body style={{ flex: 1 }}>
-        {entry.studentName ?? "Unknown person"}{"\n"}
-        <Small>{formatTime(entry.time)}, {by}</Small>
-      </Body>
-      <Tag text={entry.allowed ? "Allowed" : "Not allowed"} color={entry.allowed ? colors.green : colors.red} />
-    </Card>
-  );
-}
-
 export default function ExamPage() {
   const { examId, exam, error, reload } = useExam();
   const { data } = useLoad(async () => {
     const [entries, alerts] = await Promise.all([api.entries(examId), api.alerts(examId)]);
     return { entries, alerts };
   }, 5);
-  const { hasConsent } = useSession();
+  const { hasConsent, isAdmin } = useSession();
   const router = useRouter();
-  const [question, setQuestion] = useState("start"); // or "end"
+  const [question, setQuestion] = useState("start"); // or "end" or "delete"
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState(null);
@@ -61,6 +58,11 @@ export default function ExamPage() {
     setBusy(true);
     setProblem(null);
     try {
+      if (question === "delete") {
+        await api.deleteExam(examId);
+        router.back();
+        return;
+      }
       const changed = await (question === "start" ? api.startExam(examId) : api.endExam(examId));
       if (changed.warning) setProblem(`The exam has ended. ${changed.warning}`);
     } catch (reason) {
@@ -88,7 +90,7 @@ export default function ExamPage() {
   return (
     <Screen>
       <Title>{examLabel(exam)}</Title>
-      <Small>{exam.hall}, {formatDate(exam.startsAt)}, {exam.students.length} students</Small>
+      <Small>{exam.hall}, {formatDate(exam.startsAt)}, {countStudents(exam)}</Small>
       <ErrorText>{problem ?? error}</ErrorText>
 
       {exam.status === "scheduled" && (
@@ -118,21 +120,26 @@ export default function ExamPage() {
       />
       {exam.status === "running" && <Button title="End the exam" kind="danger" onPress={() => ask("end")} />}
 
+      {isAdmin && exam.status === "scheduled" && (
+        <>
+          <Button title="Change the exam" onPress={() => router.push(`/admin/exam?examId=${examId}`)} />
+          <Button title="Delete the exam" onPress={() => ask("delete")} />
+        </>
+      )}
+
       {entries.length > 0 && <Heading>At the door</Heading>}
       {entries.map((entry) => <EntryRow key={entry.id} entry={entry} />)}
 
       <Dialog
         open={asking}
-        title={question === "start" ? "Start the exam now?" : "End the exam now?"}
+        title={QUESTIONS[question].title}
         onClose={() => setAsking(false)}
       >
         <Body>
-          {question === "start"
-            ? `The time starts now and runs for ${planned}.`
-            : "The hall camera stops, and the exam cannot be started again."}
+          {QUESTIONS[question].text ?? `The time starts now and runs for ${planned}.`}
         </Body>
         <Button
-          title={question === "start" ? "Start" : "End the exam"} kind={question === "start" ? "main" : "danger"}
+          title={QUESTIONS[question].button} kind={question === "start" ? "main" : "danger"}
           busy={busy} onPress={answer}
         />
         <Button title="Cancel" disabled={busy} onPress={() => setAsking(false)} />

@@ -56,7 +56,7 @@ export function SessionProvider({ children }) {
   }
 
   const value = {
-    ready, user, server, login, logout: leave,
+    ready, user, server, isAdmin: user?.role === "admin", login, logout: leave,
     hasConsent: (examId) => Boolean(consent[examId]),
     giveConsent: (examId) => setConsent((old) => ({ ...old, [examId]: true })),
   };

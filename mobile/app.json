@@ -19,9 +19,17 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "The camera takes one photo of each student at the door to compare the face with the exam list.",
+          "cameraPermission": "The camera takes photos of students, to register a face and to compare it with the exam list.",
           "microphonePermission": false,
           "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "The admin can choose photos of a student to register the face.",
+          "cameraPermission": "The camera takes photos of students, to register a face and to compare it with the exam list.",
+          "microphonePermission": false
         }
       ],
       ["expo-build-properties", { "android": { "usesCleartextTraffic": true } }]

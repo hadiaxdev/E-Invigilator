@@ -65,6 +65,21 @@ export const api = {
   stopMonitor: (examId) => send("POST", `${exam(examId)}/monitor/stop`, { seconds: SLOW }),
   picture: async (examId) => `data:image/jpeg;base64,${toBase64(await get(`${exam(examId)}/monitor/frame.jpg`))}`,
 
+  // Only for an admin. The backend refuses them for everybody else.
+  addStudent: (student) => send("POST", "/api/students", { body: student }),
+  changeStudent: (studentId, student) => send("PUT", `/api/students/${id(studentId)}`, { body: student }),
+  deleteStudent: (studentId) => send("DELETE", `/api/students/${id(studentId)}`),
+  registerFace: (studentId, photos) =>
+    send("POST", `/api/students/${id(studentId)}/face`, { body: { photos, consent: true }, seconds: SLOW }),
+  users: () => get("/api/users"),
+  addInvigilator: (user) => send("POST", "/api/users", { body: user }),
+  switchUser: (userId, active) => send("PATCH", `/api/users/${id(userId)}`, { body: { active } }),
+  addExam: (plan) => send("POST", "/api/exams", { body: plan }),
+  changeExam: (examId, plan) => send("PUT", exam(examId), { body: plan }),
+  deleteExam: (examId) => send("DELETE", exam(examId)),
+
+  allEntries: () => get("/api/entries"),
+  allAlerts: () => get("/api/alerts"),
   alerts: (examId) => get(`/api/alerts?examId=${id(examId)}`),
   newAlerts: () => get("/api/alerts?status=new"),
   alert: (alertId) => get(`/api/alerts/${id(alertId)}`),

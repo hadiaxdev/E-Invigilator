@@ -2,7 +2,7 @@
 
 ## Ek line mein
 
-Yeh React Native aur Expo ki app hai jis se invigilator exam shuru karta hai, darwaze par chehra check karta hai, hall ka camera dekhta hai aur alerts par faisla karta hai.
+Yeh React Native aur Expo ki app hai jis se invigilator exam shuru karta hai, darwaze par chehra check karta hai, hall ka camera dekhta hai aur alerts par faisla karta hai. Admin isi app se students, exams aur invigilators bhi sambhalta hai.
 
 ## Data ka rasta
 
@@ -32,6 +32,17 @@ App kabhi seedha AI ya database se baat nahi karti. Sab kuch backend se guzarta 
 | `exam/[examId]/alerts.jsx` | alerts ki list |
 | `alert/[alertId].jsx` | ek alert: tasveer, confirm ya dismiss |
 
+Sirf admin ke liye (`src/app/admin/`):
+
+| File | Screen |
+|---|---|
+| `students.jsx`, `student.jsx` | students ki list, naya student, badalna, delete |
+| `face.jsx` | student ke chehre ki photos |
+| `exam.jsx` | exam banana ya badalna, students aur seats |
+| `invigilators.jsx`, `invigilator.jsx` | invigilator ke accounts, on ya off |
+| `records.jsx` | sab alerts aur entry records, filters ke saath |
+| `charts.jsx` | teen charts |
+
 ## Face check ka safar
 
 1. `CameraView` photo leta hai.
@@ -59,6 +70,15 @@ App har 5 second baad backend se naye alerts poochti hai. Isay polling kehte hai
 
 **Do tarah ke alert kaunse hain?**
 Phone nazar aaye: siren, vibration aur window jo khud band karni parti hai. Seat khali ho: ek halki awaaz aur upar ek line jo khud chali jati hai.
+
+**App ko kaise pata chalta hai ke admin hai ya invigilator?**
+Login par backend user ka `role` bhejta hai. `Stack.Protected` admin ki screens sirf admin ke liye banata hai. Asal hifazat backend mein hai: `adminOnly` doosre ko 403 deta hai, chahe koi app badal de.
+
+**Student ka chehra kaise register hota hai?**
+Admin 3 se 5 photos leta hai. Phone unhein chhota kar ke backend ko bhejta hai, AI un se 128 numbers banata hai, aur sirf numbers save hote hain. App phone par apni temporary copy delete kar deti hai. Gallery ki asli photo ko nahi chherti.
+
+**Kya laptop ke baghair app chalti hai?**
+Nahi. Backend, database aur AI laptop par chalte hain. Laptop on ho aur usi Wi-Fi par ho to admin phone se kahin bhi hall mein kaam kar sakta hai. Har jagah se chalane ke liye backend ko kisi online server par rakhna parega.
 
 **Login ka token kahan rehta hai?**
 `SecureStore` mein, jo phone ki encrypted jagah hai. 12 ghante baad token khatam ho jata hai aur dobara login karna parta hai.

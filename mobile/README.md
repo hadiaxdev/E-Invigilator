@@ -1,6 +1,12 @@
 # Mobile app
 
-The app of the invigilator, made with React Native and Expo.
+The app for the invigilator and the admin, made with React Native and Expo.
+
+- **Invigilator:** own exams, face check at the door, hall camera, alerts.
+- **Admin:** all of this for every exam, and also students with face photos, invigilators, planning exams,
+  all alerts and entry records with filters, and charts. The same work as in the dashboard.
+
+The laptop with the backend, the database and the AI must be on, and in the same Wi-Fi as the phone.
 
 ```
 This app  <-->  backend (server/)  <-->  AI service (ai/)  <-->  camera in the hall
@@ -22,7 +28,7 @@ npm.cmd start
 ```
 
 3. Scan the QR code: on Android inside Expo Go, on an iPhone with the camera.
-4. Log in with an invigilator account. The admin makes it in the dashboard.
+4. Log in with the admin account, or with an invigilator account that the admin has made.
 
 The app finds the backend by itself: the laptop that sends the app, port 5000. If that is wrong,
 type another address on the login screen.
@@ -44,11 +50,13 @@ For this, `server\.env` needs `WEB_ORIGIN=http://localhost:5173,http://localhost
 | Place | What is in it |
 |---|---|
 | `src/app/` | one file per screen. The file name is the address of the screen. |
+| `src/app/admin/` | the screens that only an admin can open |
 | `src/components/ui.jsx` | buttons, cards, dialogs and colours |
 | `src/lib/api.js` | the only file that talks to the backend |
 | `src/lib/session.jsx` | login, server address, consent |
 | `src/lib/alertWatch.jsx` | new alerts: alarm, vibration, message at the top |
-| `src/lib/photo.js` | takes the photo for the face check and deletes it from the phone |
+| `src/lib/photo.js` | photos for the face check and for registering a face; deletes them from the phone |
+| `src/lib/plan.js`, `src/lib/stats.js` | days and times of an exam, numbers for the charts |
 | `tests/` | `npm.cmd test` |
 
 Notes for the viva, in Roman Urdu: [VIVA.md](VIVA.md).

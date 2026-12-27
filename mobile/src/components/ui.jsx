@@ -1,5 +1,6 @@
 // The building blocks of every screen. The colours are the same as in the web dashboard.
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useState } from "react";
+import { ActivityIndicator, FlatList, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export const colors = {
@@ -111,6 +112,63 @@ export function Stepper({ label, value, onChange, min, max, step = 1 }) {
   );
 }
 
+export function Checkbox({ checked, onChange, children, style }) {
+  return (
+    <Pressable
+      accessibilityRole="checkbox" accessibilityState={{ checked }}
+      onPress={() => onChange(!checked)} style={[styles.check, style]}
+    >
+      <View style={[styles.box, checked && { backgroundColor: colors.green, borderColor: colors.green }]}>
+        {checked && <Text style={styles.tick}>✓</Text>}
+      </View>
+      <View style={styles.grow}>{typeof children === "string" ? <Body>{children}</Body> : children}</View>
+    </Pressable>
+  );
+}
+
+// Opens a list to choose from. options: [{ value, label }]
+export function Select({ label, value, options, onChange, placeholder = "Choose…" }) {
+  const [open, setOpen] = useState(false);
+  const { bottom } = useSafeAreaInsets();
+  const at = options.findIndex((option) => option.value === value);
+  const shown = options[at]?.label ?? placeholder;
+  return (
+    <View>
+      <Text style={styles.label}>{label}</Text>
+      <Pressable
+        accessibilityRole="button" accessibilityLabel={`${label}: ${shown}`}
+        onPress={() => setOpen(true)} style={[styles.input, styles.select]}
+      >
+        <Text style={styles.selectText} numberOfLines={1}>{shown}</Text>
+        <Text style={{ color: colors.soft }}>▾</Text>
+      </Pressable>
+      <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
+        <View style={styles.sheetShade}>
+          <Pressable accessibilityLabel="Close the list" style={styles.grow} onPress={() => setOpen(false)} />
+          <View style={[styles.sheet, { paddingBottom: bottom + 8 }]} accessibilityViewIsModal>
+            <View style={styles.sheetTitle}><Heading>{label}</Heading></View>
+            <FlatList
+              data={options}
+              keyExtractor={(option) => option.value}
+              initialScrollIndex={Math.max(0, at - 2)}
+              getItemLayout={(_, index) => ({ length: OPTION, offset: OPTION * index, index })}
+              renderItem={({ item }) => (
+                <Pressable
+                  accessibilityRole="button" accessibilityState={{ selected: item.value === value }}
+                  onPress={() => { onChange(item.value); setOpen(false); }}
+                  style={[styles.sheetOption, item.value === value && { backgroundColor: "#dfeae4" }]}
+                >
+                  <Text style={styles.selectText} numberOfLines={1}>{item.label}</Text>
+                </Pressable>
+              )}
+            />
+          </View>
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
 export const ErrorText = ({ children }) =>
   children ? <Text accessibilityRole="alert" style={styles.error}>{children}</Text> : null;
 
@@ -139,6 +197,8 @@ export const AlarmBox = ({ title, children }) => (
   </View>
 );
 
+const OPTION = 52; // height of one line in a list to choose from
+
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.page },
   content: { padding: 16, gap: 14, width: "100%", maxWidth: 560, alignSelf: "center" },
@@ -164,6 +224,21 @@ const styles = StyleSheet.create({
     minHeight: 48, paddingHorizontal: 12, fontSize: 16, color: colors.ink,
     backgroundColor: colors.paper, borderWidth: 1, borderColor: "#b9c4bd", borderRadius: 8,
   },
+  check: { flexDirection: "row", gap: 12, alignItems: "center", minHeight: 48 },
+  box: {
+    width: 28, height: 28, borderRadius: 6, borderWidth: 2, borderColor: "#8b9a92",
+    backgroundColor: colors.paper, alignItems: "center", justifyContent: "center",
+  },
+  tick: { color: "#fff", fontSize: 18, fontWeight: "700", lineHeight: 22 },
+  select: { flexDirection: "row", alignItems: "center", gap: 8 },
+  selectText: { flex: 1, fontSize: 16, color: colors.ink },
+  sheetShade: { flex: 1, backgroundColor: "rgba(16, 32, 27, 0.6)" },
+  sheet: {
+    width: "100%", maxWidth: 560, maxHeight: "70%", alignSelf: "center",
+    backgroundColor: colors.paper, borderTopLeftRadius: 14, borderTopRightRadius: 14, overflow: "hidden",
+  },
+  sheetTitle: { padding: 16, borderBottomWidth: 1, borderBottomColor: colors.line },
+  sheetOption: { height: OPTION, paddingHorizontal: 16, flexDirection: "row", alignItems: "center" },
   choice: { flexDirection: "row", backgroundColor: "#e3e9e3", borderRadius: 8, padding: 3 },
   option: { flex: 1, minHeight: 42, alignItems: "center", justifyContent: "center", borderRadius: 6, paddingHorizontal: 4 },
   optionText: { fontSize: 14, fontWeight: "600", color: colors.ink, textAlign: "center" },

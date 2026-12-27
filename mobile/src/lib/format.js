@@ -38,6 +38,8 @@ export const percent = (value) => (value == null ? "–" : `${Math.round(value *
 
 export const examLabel = (exam) => `${exam.course}, ${exam.title}`;
 
+export const countStudents = (exam) => `${exam.students.length} ${exam.students.length === 1 ? "student" : "students"}`;
+
 // 3725000 -> "1:02:05"
 export function clock(milliseconds) {
   const seconds = Math.max(0, Math.floor(milliseconds / 1000));
