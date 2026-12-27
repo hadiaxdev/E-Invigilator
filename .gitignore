@@ -1,0 +1,23 @@
+# Private: faces, recordings and results. Never upload these.
+enroll_photos/
+embeddings/
+snapshots/
+videos/
+results/
+
+# Passwords and keys
+.env
+.env.*
+!.env.example
+.streamlit/
+
+# Installed libraries and generated files
+venv/
+.venv/
+node_modules/
+__pycache__/
+*.pyc
+.expo/
+dist/
+build/
+*.apk
