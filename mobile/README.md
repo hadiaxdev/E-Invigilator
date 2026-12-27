@@ -1,0 +1,54 @@
+# Mobile app
+
+The app of the invigilator, made with React Native and Expo.
+
+```
+This app  <-->  backend (server/)  <-->  AI service (ai/)  <-->  camera in the hall
+```
+
+## Start (Windows PowerShell)
+
+You need [Node.js](https://nodejs.org) 22.13 or newer (or 24.3 or newer), and the app **Expo Go** on the phone
+for **SDK 58**. The phone and the laptop must be in the same Wi-Fi.
+
+1. The backend must be open for the phone. In `server\.env` write `HOST=0.0.0.0`, then start it with `npm.cmd start`.
+   When Windows asks about the firewall, allow **private networks**.
+2. Start the app:
+
+```powershell
+cd mobile
+npm.cmd install
+npm.cmd start
+```
+
+3. Scan the QR code: on Android inside Expo Go, on an iPhone with the camera.
+4. Log in with an invigilator account. The admin makes it in the dashboard.
+
+The app finds the backend by itself: the laptop that sends the app, port 5000. If that is wrong,
+type another address on the login screen.
+
+**Without a phone:** press `w` after `npm.cmd start`. The app opens in the browser with the laptop camera.
+For this, `server\.env` needs `WEB_ORIGIN=http://localhost:5173,http://localhost:8081`.
+
+## If something does not work
+
+| Problem | What to do |
+|---|---|
+| "No answer from the server" | Open `http://<laptop address>:5000/api/health` in the phone's browser. No answer there: check `HOST`, the firewall and the Wi-Fi. Some university networks block it, then use a mobile hotspot. |
+| Expo Go says the project is incompatible | Expo Go has another SDK version. Install Expo Go for SDK 58 from https://expo.dev/go |
+| "The AI service cannot be reached" | Start `ai\src\service.py` with the key, see `server/README.md`. Until then choose the students by hand. |
+| No alarm | The app must be open on the screen. It gets no alerts while it is closed. |
+
+## Folders
+
+| Place | What is in it |
+|---|---|
+| `src/app/` | one file per screen. The file name is the address of the screen. |
+| `src/components/ui.jsx` | buttons, cards, dialogs and colours |
+| `src/lib/api.js` | the only file that talks to the backend |
+| `src/lib/session.jsx` | login, server address, consent |
+| `src/lib/alertWatch.jsx` | new alerts: alarm, vibration, message at the top |
+| `src/lib/photo.js` | takes the photo for the face check and deletes it from the phone |
+| `tests/` | `npm.cmd test` |
+
+Notes for the viva, in Roman Urdu: [VIVA.md](VIVA.md).

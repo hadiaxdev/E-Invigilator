@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "name": "E-Invigilator",
+    "slug": "e-invigilator",
+    "version": "0.1.0",
+    "scheme": "einvigilator",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.einvigilator.app",
+      "infoPlist": { "NSAppTransportSecurity": { "NSAllowsLocalNetworking": true } }
+    },
+    "android": { "package": "com.einvigilator.app", "permissions": ["android.permission.VIBRATE"] },
+    "web": { "output": "single" },
+    "plugins": [
+      ["expo-router", {}],
+      "expo-secure-store",
+      ["expo-audio", { "microphonePermission": false, "recordAudioAndroid": false }],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "The camera takes one photo of each student at the door to compare the face with the exam list.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      ["expo-build-properties", { "android": { "usesCleartextTraffic": true } }]
+    ]
+  }
+}
