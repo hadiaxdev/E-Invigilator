@@ -3,40 +3,30 @@ import { useKeepAwake } from "expo-keep-awake";
 import { Redirect } from "expo-router";
 import { useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
-import { Body, Button, Card, Choice, ErrorText, Field, Heading, Loading, Screen, Small, Stepper, Tag, colors } from "../../../components/ui";
+import { ExamHeader } from "../../../components/ExamHeader";
+import SeatMap from "../../../components/SeatMap";
+import { Body, Button, Card, Choice, ErrorText, Field, Heading, Loading, Mono, Screen, Small, Stepper, colors } from "../../../components/ui";
 import { api } from "../../../lib/api";
-import { seatLabel } from "../../../lib/format";
 import { useSession } from "../../../lib/session";
 import { useExam } from "../../../lib/useExam";
 import { useLoad } from "../../../lib/useLoad";
 
 const SOURCES = { webcam: "Laptop camera", address: "Other camera", video: "Test video" };
 
-function LivePicture({ examId }) {
+function LivePicture({ examId, fps }) {
   const { data: picture } = useLoad(() => api.picture(examId), 1);
   return (
-    <View style={styles.picture}>
-      {picture
-        ? <Image source={{ uri: picture }} style={StyleSheet.absoluteFill} resizeMode="contain" fadeDuration={0} accessibilityLabel="Live picture of the hall" />
-        : <Loading />}
+    <View style={styles.frame}>
+      <View style={styles.caption}>
+        <Heading>Live picture</Heading>
+        <Mono>{fps} checks/s</Mono>
+      </View>
+      <View style={styles.picture}>
+        {picture
+          ? <Image source={{ uri: picture }} style={StyleSheet.absoluteFill} resizeMode="contain" fadeDuration={0} accessibilityLabel="Live picture of the hall" />
+          : <Loading />}
+      </View>
     </View>
-  );
-}
-
-function Seats({ seats }) {
-  return (
-    <Card>
-      <Heading>Seats</Heading>
-      {seats.map(({ seat, occupied, emptySec }) => (
-        <View key={seat} style={styles.seat}>
-          <Body>{seatLabel(seat)}</Body>
-          <Tag
-            text={occupied ? "Occupied" : `Empty for ${Math.round(emptySec)} s`}
-            color={occupied ? colors.green : colors.seat}
-          />
-        </View>
-      ))}
-    </Card>
   );
 }
 
@@ -78,7 +68,8 @@ function StartForm({ busy, onStart }) {
 export default function Hall() {
   useKeepAwake(undefined, { suppressDeactivateWarnings: true });
   const { examId, exam, error } = useExam();
-  const { hasConsent } = useSession();
+  const { hasConsent, newAlerts } = useSession();
+  const { data: students } = useLoad(api.students);
   const { data: status, error: statusError, reload } = useLoad(() => api.monitor(examId), 2);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState(null);
@@ -99,11 +90,13 @@ export default function Hall() {
     setBusy(false);
   }
 
+  const names = Object.fromEntries(exam.students.map((s) => [s.seat, students?.find((one) => one.id === s.studentId)?.name]));
   const state = status?.state;
   const active = state === "running" || state === "starting";
 
   return (
     <Screen>
+      <ExamHeader title="Live hall" exam={exam} />
       <ErrorText>{problem ?? error ?? statusError}</ErrorText>
       {!status && !statusError && <Loading />}
       {state === "error" && <ErrorText>The hall camera has stopped. {status.error}</ErrorText>}
@@ -114,12 +107,8 @@ export default function Hall() {
       )}
       {state === "running" && (
         <>
-          <LivePicture examId={examId} />
-          <Small>
-            {status.alertCount} {status.alertCount === 1 ? "alert" : "alerts"} since the start,{" "}
-            {status.fps} pictures checked per second
-          </Small>
-          <Seats seats={status.seats} />
+          <LivePicture examId={examId} fps={status.fps} />
+          <SeatMap seats={status.seats} alerts={newAlerts.filter((alert) => alert.examId === examId)} names={names} />
         </>
       )}
       {active
@@ -130,6 +119,7 @@ export default function Hall() {
 }
 
 const styles = StyleSheet.create({
-  picture: { width: "100%", aspectRatio: 16 / 9, borderRadius: 10, overflow: "hidden", backgroundColor: "#0d1a16" },
-  seat: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  frame: { borderRadius: 12, borderWidth: 1, borderColor: colors.line, overflow: "hidden", backgroundColor: colors.paper },
+  caption: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 14, paddingVertical: 9 },
+  picture: { width: "100%", aspectRatio: 16 / 9, backgroundColor: colors.dark },
 });

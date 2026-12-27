@@ -3,7 +3,7 @@ import { Stack } from "expo-router";
 import { Pressable, Text } from "react-native";
 import { ExamList } from "../components/exams";
 import Overview from "../components/Overview";
-import { Screen, Small, colors } from "../components/ui";
+import { Screen, Small, colors, fonts } from "../components/ui";
 import { api } from "../lib/api";
 import { useSession } from "../lib/session";
 import { useLoad } from "../lib/useLoad";
@@ -22,7 +22,7 @@ function MyExams() {
         options={{
           headerRight: () => (
             <Pressable accessibilityRole="button" onPress={logout} hitSlop={12} style={{ paddingHorizontal: 12 }}>
-              <Text style={{ color: colors.chalk, fontSize: 16 }}>Log out</Text>
+              <Text style={{ color: colors.primary, fontFamily: fonts.strong, fontSize: 16 }}>Log out</Text>
             </Pressable>
           ),
         }}

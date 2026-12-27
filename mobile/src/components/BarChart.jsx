@@ -1,11 +1,11 @@
 // A simple bar chart made of boxes, no chart library.
 // rows: [{ label: "Midterm", phone: 2, seat: 4 }, ...]
 import { StyleSheet, Text, View } from "react-native";
-import { Body, Card, Heading, Small, colors } from "./ui";
+import { Body, Card, Heading, Small, colors, fonts } from "./ui";
 
 const SERIES = [
-  { key: "phone", name: "Phone in view", color: "#f47230" },
-  { key: "seat", name: "Seat left", color: "#257de0" },
+  { key: "phone", name: "Phone in view", color: colors.chartPhone },
+  { key: "seat", name: "Seat left", color: colors.chartSeat },
 ];
 const total = (row) => row.phone + row.seat;
 
@@ -56,7 +56,7 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: "row", alignItems: "center", gap: 6 },
   dot: { width: 10, height: 10, borderRadius: 5 },
   head: { flexDirection: "row", justifyContent: "space-between", gap: 12 },
-  label: { flex: 1, fontSize: 15, color: colors.ink },
-  track: { flexDirection: "row", gap: 2, height: 16, marginTop: 4, borderLeftWidth: 1, borderLeftColor: "#b9c4bd" },
+  label: { flex: 1, fontFamily: fonts.body, fontSize: 15, color: colors.ink },
+  track: { flexDirection: "row", gap: 2, height: 16, marginTop: 4, borderLeftWidth: 1, borderLeftColor: colors.outline },
   end: { borderTopRightRadius: 4, borderBottomRightRadius: 4 },
 });

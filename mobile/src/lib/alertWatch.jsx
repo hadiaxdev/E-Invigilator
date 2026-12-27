@@ -1,14 +1,15 @@
 // Asks for new alerts every 5 seconds while somebody is logged in, on every screen.
-// Phone in view = alarm: sound, vibration and a window that must be closed.
+// Phone in view = alarm: sound, vibration and a red box at the top that must be closed.
 // Seat left = soft: one short sound and a line at the top that goes away by itself.
 import { setAudioModeAsync, useAudioPlayer } from "expo-audio";
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, Vibration } from "react-native";
+import { Pressable, StyleSheet, Text, Vibration, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { AlarmBox, Body, Button, Small, colors } from "../components/ui";
+import { colors, fonts } from "../components/theme";
 import { api } from "./api";
 import { alertDetail, formatTime, seatLabel } from "./format";
+import { useSession } from "./session";
 
 const EVERY = 5000;
 const BANNER_TIME = 8000;
@@ -18,6 +19,7 @@ export function AlertWatch() {
   const [banner, setBanner] = useState(null);
   const siren = useAudioPlayer(require("../../assets/siren.wav"));
   const ping = useAudioPlayer(require("../../assets/seat.wav"));
+  const { setNewAlerts } = useSession();
   const known = useRef(null); // ids of the alerts we have already seen
   const router = useRouter();
   const { top } = useSafeAreaInsets();
@@ -30,6 +32,7 @@ export function AlertWatch() {
       try {
         const alerts = await api.newAlerts();
         if (!on) return;
+        setNewAlerts(alerts);
         // What was there before the app opened makes no noise. It is in the list of alerts.
         const fresh = known.current ? alerts.filter((a) => !known.current.has(a.alertId)) : [];
         known.current ??= new Set();
@@ -79,20 +82,27 @@ export function AlertWatch() {
   return (
     <>
       {alarm && (
-        <AlarmBox title="Phone in view">
-          <Body>
-            {seatLabel(alarm.seat)}{alarm.studentName ? `, seat of ${alarm.studentName}` : ""}
-          </Body>
-          <Small>{formatTime(alarm.time)}, {alertDetail(alarm)}. Please check. The camera can be wrong.</Small>
-          {alarms.length > 1 && <Small>{alarms.length - 1} more in the list of alerts.</Small>}
-          <Button title="Look at the picture" kind="main" onPress={() => open(alarm)} />
-          <Button title="Stop the alarm" onPress={() => setAlarms([])} />
-        </AlarmBox>
+        <View style={[styles.box, styles.alarm, { top: top + 8 }]} accessibilityLiveRegion="assertive">
+          <Text style={styles.alarmTitle} accessibilityRole="header">Phone in view, {seatLabel(alarm.seat)}</Text>
+          <Text style={styles.alarmText}>
+            {alarm.studentName ? `Seat of ${alarm.studentName}. ` : ""}{formatTime(alarm.time)}, {alertDetail(alarm)}.
+            Please check, the camera can be wrong.
+            {alarms.length > 1 ? ` ${alarms.length - 1} more in the list of alerts.` : ""}
+          </Text>
+          <View style={styles.buttons}>
+            <Pressable accessibilityRole="button" onPress={() => open(alarm)} style={[styles.button, styles.look]}>
+              <Text style={[styles.buttonText, { color: colors.bad }]}>Look at the picture</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={() => setAlarms([])} style={styles.button}>
+              <Text style={styles.buttonText}>Stop the alarm</Text>
+            </Pressable>
+          </View>
+        </View>
       )}
       {banner && !ringing && (
         <Pressable
           accessibilityRole="button" accessibilityLiveRegion="polite"
-          style={[styles.banner, { top: top + 8 }]} onPress={() => open(banner)}
+          style={[styles.box, styles.banner, { top: top + 8 }]} onPress={() => open(banner)}
         >
           <Text style={styles.bannerTitle}>{seatLabel(banner.seat)} is empty</Text>
           <Text style={styles.bannerText}>
@@ -105,11 +115,21 @@ export function AlertWatch() {
 }
 
 const styles = StyleSheet.create({
-  banner: {
-    position: "absolute", left: 12, right: 12, maxWidth: 536, marginHorizontal: "auto",
-    padding: 14, borderRadius: 10, backgroundColor: colors.seat,
-    boxShadow: "0 4px 14px rgba(0, 0, 0, 0.25)",
+  box: {
+    position: "absolute", left: 12, right: 12, maxWidth: 536, marginHorizontal: "auto", padding: 14, borderRadius: 12,
+    boxShadow: "0 6px 20px rgba(20, 32, 28, 0.3)",
   },
-  bannerTitle: { color: "#fff", fontSize: 16, fontWeight: "600" },
-  bannerText: { color: "#fff", fontSize: 14, marginTop: 2 },
+  alarm: { backgroundColor: colors.bad, gap: 6 },
+  alarmTitle: { fontFamily: fonts.heading, fontSize: 18, lineHeight: 25, color: "#fff" },
+  alarmText: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: "#fff" },
+  buttons: { flexDirection: "row", gap: 8, marginTop: 6 },
+  button: {
+    flexGrow: 1, minHeight: 48, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: "#fff",
+    alignItems: "center", justifyContent: "center",
+  },
+  look: { backgroundColor: "#fff" },
+  buttonText: { fontFamily: fonts.strong, fontSize: 15, color: "#fff" },
+  banner: { backgroundColor: colors.warnSoft, borderWidth: 1, borderColor: colors.chartSeat },
+  bannerTitle: { fontFamily: fonts.heading, fontSize: 16, lineHeight: 22, color: colors.warn },
+  bannerText: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.ink, marginTop: 2 },
 });

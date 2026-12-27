@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { StatusBar } from "expo-status-bar";
-import { Button, ErrorText, Field, Screen, Small, colors } from "../components/ui";
+import { Icon } from "../components/SideBar";
+import { Button, Card, ErrorText, Field, Heading, Screen, Small, Title, colors } from "../components/ui";
 import { useSession } from "../lib/session";
 
 export default function Login() {
@@ -27,13 +27,16 @@ export default function Login() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.page }}>
-      <StatusBar style="light" />
-      <SafeAreaView edges={["top"]} style={styles.board}>
-        <Text style={styles.name} accessibilityRole="header">E-Invigilator</Text>
-        <Text style={styles.line}>For the invigilator in the exam hall</Text>
+    <Screen>
+      <SafeAreaView edges={["top"]} style={styles.brand}>
+        <View style={styles.logo}><Icon source={require("../../assets/icons/eye.png")} /></View>
+        <View style={{ flex: 1 }}>
+          <Title>E-Invigilator</Title>
+          <Small>A second pair of eyes in the exam hall</Small>
+        </View>
       </SafeAreaView>
-      <Screen>
+      <Card style={{ gap: 14 }}>
+        <Heading>Log in</Heading>
         <Field
           label="Email" value={email} onChangeText={setEmail}
           autoCapitalize="none" autoCorrect={false} autoComplete="email" keyboardType="email-address"
@@ -54,13 +57,13 @@ export default function Login() {
         <ErrorText>{error}</ErrorText>
         <Button title="Log in" kind="main" busy={busy} disabled={!email.trim() || !password} onPress={submit} />
         {!showServer && <Button title="Change the server address" onPress={() => setShowServer(true)} />}
-      </Screen>
-    </View>
+      </Card>
+      <Small style={{ textAlign: "center" }}>The camera only points to a moment. You decide what it means.</Small>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  board: { backgroundColor: colors.board, paddingHorizontal: 20, paddingBottom: 26 },
-  name: { marginTop: 36, fontSize: 32, fontWeight: "600", letterSpacing: -0.5, color: colors.chalk },
-  line: { marginTop: 4, fontSize: 16, color: "#c3d3cb" },
+  brand: { flexDirection: "row", alignItems: "center", gap: 14, marginTop: 40, marginBottom: 20 },
+  logo: { width: 52, height: 52, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: colors.primary },
 });

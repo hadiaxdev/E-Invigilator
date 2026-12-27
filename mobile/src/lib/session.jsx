@@ -17,6 +17,8 @@ export function SessionProvider({ children }) {
   const [ready, setReady] = useState(false);
   const [user, setUser] = useState(null);
   const [server, setServer] = useState(usualServer);
+  const [newAlerts, setNewAlerts] = useState([]); // not reviewed yet, kept up to date by alertWatch.jsx
+  const [lastExam, setLastExam] = useState(null); // the exam that the tabs "Door" and "Live hall" open
   const [consent, setConsent] = useState({}); // { examId: true }, asked again after every login
 
   function leave() {
@@ -24,6 +26,8 @@ export function SessionProvider({ children }) {
     storage.remove("token");
     setUser(null);
     setConsent({});
+    setNewAlerts([]);
+    setLastExam(null);
   }
 
   function setAddress(address) {
@@ -57,6 +61,7 @@ export function SessionProvider({ children }) {
 
   const value = {
     ready, user, server, isAdmin: user?.role === "admin", login, logout: leave,
+    newAlerts, setNewAlerts, lastExam, setLastExam,
     hasConsent: (examId) => Boolean(consent[examId]),
     giveConsent: (examId) => setConsent((old) => ({ ...old, [examId]: true })),
   };

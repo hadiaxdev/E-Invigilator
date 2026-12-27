@@ -2,8 +2,9 @@
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { Redirect } from "expo-router";
 import { useRef, useState } from "react";
-import { Linking, StyleSheet, View } from "react-native";
-import { Body, Button, Card, ErrorText, Heading, Loading, Row, Screen, Small, Tag, Title, colors } from "../../../components/ui";
+import { Linking, StyleSheet, View, useWindowDimensions } from "react-native";
+import { ExamHeader } from "../../../components/ExamHeader";
+import { Body, Button, Card, Choice, ErrorText, Heading, Loading, Row, Screen, Small, Tag, Title, colors } from "../../../components/ui";
 import { api } from "../../../lib/api";
 import { ENTRY_RESULTS, formatTime, lastEntries, percent, seatLabel } from "../../../lib/format";
 import { takePhoto } from "../../../lib/photo";
@@ -11,7 +12,7 @@ import { useSession } from "../../../lib/session";
 import { useExam } from "../../../lib/useExam";
 import { useLoad } from "../../../lib/useLoad";
 
-const RESULT_COLORS = { AUTHORIZED: colors.green, NOT_ON_LIST: colors.red, NO_FACE: "#8a5a00" };
+const RESULT_COLORS = { AUTHORIZED: colors.good, NOT_ON_LIST: colors.bad, NO_FACE: colors.warn };
 const ADVICE = {
   NOT_ON_LIST: "Try again, or look at the student card and choose the student by hand.",
   NO_FACE: "Move closer, look into the camera, and make sure there is enough light.",
@@ -25,6 +26,7 @@ export default function Door() {
     return { students, entries };
   }, 10);
   const [permission, askPermission] = useCameraPermissions();
+  const { height } = useWindowDimensions();
   const camera = useRef(null);
   const [cameraReady, setCameraReady] = useState(false);
   const [facing, setFacing] = useState("back");
@@ -80,10 +82,23 @@ export default function Door() {
     setProblem(null);
   };
 
+  const inside = students.filter((student) => last[student.id]?.allowed).length;
+  function change(way) {
+    // A check that is already decided must not be changed by the next choice from the list.
+    if (entry?.allowed || entry?.manualOverride) next();
+    setByHand(way === "hand");
+  }
+  const top = (
+    <>
+      <ExamHeader title={`Door check, ${inside} of ${exam.students.length} in`} exam={exam} />
+      <Choice options={{ face: "Face check", hand: "By hand" }} value={byHand ? "hand" : "face"} onChange={busy ? () => {} : change} />
+    </>
+  );
+
   if (byHand) {
     return (
       <Screen>
-        <Title>Choose the student</Title>
+        {top}
         <Body>Compare the student card with the person. Your choice is saved as decided by the invigilator.</Body>
         <ErrorText>{problem}</ErrorText>
         {students.map((student) => (
@@ -91,20 +106,21 @@ export default function Door() {
             key={student.id}
             title={student.name}
             detail={`${student.rollNo}, ${seatLabel(seats[student.id])}`}
-            right={last[student.id]?.allowed && <Tag text="Already in" color={colors.green} />}
+            right={last[student.id]?.allowed && <Tag text="Already in" tone="good" />}
             disabled={busy}
             onPress={() => decide(student.id, true)}
           />
         ))}
-        <Button title="Back to the camera" disabled={busy} onPress={() => setByHand(false)} />
       </Screen>
     );
   }
 
   return (
     <Screen>
+      {top}
       {permission.granted ? (
-        <View style={styles.camera}>
+        // Small after a check, so that the answer and the buttons are seen without scrolling.
+        <View style={[styles.camera, { maxHeight: height * (entry ? 0.2 : 0.45) }]}>
           <CameraView
             ref={camera} style={StyleSheet.absoluteFill} facing={facing} active={!entry}
             onCameraReady={() => setCameraReady(true)}
@@ -133,7 +149,7 @@ export default function Door() {
       )}
       {entry && (
         <>
-          <Card style={{ borderLeftWidth: 6, borderLeftColor: entry.allowed ? colors.green : RESULT_COLORS[entry.result] }}>
+          <Card style={{ borderLeftWidth: 6, borderLeftColor: entry.allowed ? colors.good : RESULT_COLORS[entry.result] }}>
             {entry.manualOverride ? (
               <Heading>{entry.allowed ? "Allowed by you" : "Not allowed by you"}</Heading>
             ) : (
@@ -142,18 +158,20 @@ export default function Door() {
             {entry.studentName && <Title>{entry.studentName}</Title>}
             {entry.studentId && <Body>{seatLabel(seats[entry.studentId])}</Body>}
             {entry.confidence != null && !entry.manualOverride && <Small>Confidence {percent(entry.confidence)}</Small>}
-            {earlier && <Body style={{ color: colors.red }}>This student already came in at {formatTime(earlier.time)}.</Body>}
+            {earlier && <Body style={{ color: colors.bad }}>This student already came in at {formatTime(earlier.time)}.</Body>}
             {!entry.manualOverride && ADVICE[entry.result] && <Body>{ADVICE[entry.result]}</Body>}
           </Card>
           <Button title={entry.allowed || entry.manualOverride ? "Next student" : "Try again"} kind="main" disabled={busy} onPress={next} />
           {entry.allowed && <Button title="Do not allow" busy={busy} onPress={() => decide(null, false)} />}
         </>
       )}
-      {!entry?.allowed && <Button title="Choose the student by hand" disabled={busy} onPress={() => setByHand(true)} />}
+      {entry && !entry.allowed && !entry.manualOverride && (
+        <Button title="Choose the student by hand" disabled={busy} onPress={() => change("hand")} />
+      )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  camera: { width: "100%", aspectRatio: 3 / 4, maxHeight: 460, borderRadius: 10, overflow: "hidden", backgroundColor: "#0d1a16" },
+  camera: { width: "100%", aspectRatio: 3 / 4, borderRadius: 10, overflow: "hidden", backgroundColor: colors.dark },
 });

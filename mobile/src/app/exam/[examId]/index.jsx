@@ -1,15 +1,16 @@
 // One exam: start it, see the time, open the cameras and alerts, end it.
 import { useKeepAwake } from "expo-keep-awake";
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { StyleSheet, Text } from "react-native";
 import { EntryRow } from "../../../components/rows";
-import { Body, Button, Card, Dialog, ErrorText, Heading, Loading, Row, Screen, Small, Tag, Title, colors } from "../../../components/ui";
+import { Body, Button, Card, Dialog, ErrorText, Heading, Loading, Row, Screen, Small, Tag, Title, colors, fonts } from "../../../components/ui";
 import { api } from "../../../lib/api";
 import { clock, countStudents, duration, examLabel, formatDate, formatTime, lastEntries } from "../../../lib/format";
 import { useSession } from "../../../lib/session";
 import { useExam } from "../../../lib/useExam";
 import { useLoad } from "../../../lib/useLoad";
+import { useNow } from "../../../lib/useNow";
 
 const QUESTIONS = {
   start: { title: "Start the exam now?", button: "Start" },
@@ -22,14 +23,10 @@ const QUESTIONS = {
 
 function Time({ exam }) {
   useKeepAwake(undefined, { suppressDeactivateWarnings: true }); // the phone must not sleep, or no alert would ring
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
+  const now = useNow();
   const left = new Date(exam.endsAt) - now;
   return (
-    <Card style={{ backgroundColor: colors.board }}>
+    <Card style={{ backgroundColor: colors.primary, borderColor: colors.primary }}>
       <Text style={styles.dark}>{left >= 0 ? "Time left" : "The planned time is over since"}</Text>
       <Text style={[styles.time, left < 0 && { color: "#ffb48a" }]}>{clock(Math.abs(left))}</Text>
       <Text style={styles.dark}>
@@ -110,12 +107,12 @@ export default function ExamPage() {
         <Row title="Check students at the door" detail={`${inside} of ${exam.students.length} are in`} onPress={() => camera("door")} />
       )}
       {exam.status === "running" && (
-        <Row title="Hall camera" detail="Live picture and seats" onPress={() => camera("hall")} />
+        <Row title="Live hall" detail="Live picture and seats" onPress={() => camera("hall")} />
       )}
       <Row
         title="Alerts"
         detail={waiting ? `${waiting} to review` : `${data?.alerts.length ?? 0} in total, none to review`}
-        right={waiting > 0 && <Tag text={String(waiting)} color={colors.phone} />}
+        right={waiting > 0 && <Tag text={String(waiting)} tone="bad" />}
         onPress={() => router.push(`/exam/${examId}/alerts`)}
       />
       {exam.status === "running" && <Button title="End the exam" kind="danger" onPress={() => ask("end")} />}
@@ -149,6 +146,6 @@ export default function ExamPage() {
 }
 
 const styles = StyleSheet.create({
-  dark: { color: "#c3d3cb", fontSize: 15 },
-  time: { color: "#fff", fontSize: 46, fontWeight: "600", fontVariant: ["tabular-nums"], letterSpacing: -1 },
+  dark: { color: colors.mint, fontFamily: fonts.body, fontSize: 15 },
+  time: { color: "#fff", fontSize: 42, lineHeight: 52, fontFamily: fonts.mono, letterSpacing: -1 },
 });

@@ -2,7 +2,7 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
-import { Body, Button, Card, Checkbox, ErrorText, Heading, Loading, Screen, Title } from "../../components/ui";
+import { Body, Button, Card, Checkbox, ErrorText, Heading, Loading, Screen, Title, colors, fonts } from "../../components/ui";
 import { api } from "../../lib/api";
 import { MAX_PHOTOS, forget, photoFromCamera, photosFromGallery, shrink } from "../../lib/photo";
 import { useLoad } from "../../lib/useLoad";
@@ -111,10 +111,10 @@ export default function Face() {
 
 const styles = StyleSheet.create({
   photos: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  photo: { width: 96, height: 128, borderRadius: 8, backgroundColor: "#d9dfd9" },
+  photo: { width: 96, height: 128, borderRadius: 8, backgroundColor: colors.pressed },
   remove: {
     position: "absolute", top: 4, right: 4, width: 30, height: 30, borderRadius: 15,
     alignItems: "center", justifyContent: "center", backgroundColor: "rgba(16, 32, 27, 0.75)",
   },
-  cross: { color: "#fff", fontSize: 15, fontWeight: "700" },
+  cross: { color: "#fff", fontSize: 15, fontFamily: fonts.strong },
 });

@@ -2,7 +2,7 @@
 
 The app for the invigilator and the admin, made with React Native and Expo.
 
-- **Invigilator:** own exams, face check at the door, hall camera, alerts.
+- **Invigilator:** own exams, face check at the door, live hall with a seat map, alerts. Four tabs at the bottom.
 - **Admin:** all of this for every exam, and also students with face photos, invigilators, planning exams,
   all alerts and entry records with filters, and charts. The same work as in the dashboard.
 
@@ -52,7 +52,11 @@ For this, `server\.env` needs `WEB_ORIGIN=http://localhost:5173,http://localhost
 | `src/app/` | one file per screen. The file name is the address of the screen. |
 | `src/app/admin/` | the screens that only an admin can open |
 | `src/components/Overview.jsx`, `SideBar.jsx` | the first screen and the menu of the admin |
-| `src/components/ui.jsx` | buttons, cards, dialogs and colours |
+| `src/components/TabBar.jsx` | the four tabs of the invigilator |
+| `src/components/SeatMap.jsx` | all seats at a glance |
+| `src/components/ui.jsx` | buttons, cards and dialogs |
+| `src/components/theme.js` | colours and fonts, the same as in the dashboard |
+| `assets/fonts/` | the three fonts, with their open licence |
 | `src/lib/api.js` | the only file that talks to the backend |
 | `src/lib/session.jsx` | login, server address, consent |
 | `src/lib/alertWatch.jsx` | new alerts: alarm, vibration, message at the top |

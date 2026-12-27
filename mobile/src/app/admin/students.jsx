@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Body, Button, ErrorText, Field, Loading, Row, Screen, Tag, colors } from "../../components/ui";
+import { Body, Button, ErrorText, Field, Loading, Row, Screen, Tag } from "../../components/ui";
 import { api } from "../../lib/api";
 import { useLoad } from "../../lib/useLoad";
 
@@ -23,7 +23,7 @@ export default function Students() {
           key={s.id}
           title={s.name}
           detail={[s.rollNo, s.section].filter(Boolean).join(", ")}
-          right={<Tag text={s.faceRegistered ? "Face saved" : "No face"} color={s.faceRegistered ? colors.green : colors.phone} />}
+          right={<Tag text={s.faceRegistered ? "Face saved" : "No face"} tone={s.faceRegistered ? "good" : "warn"} />}
           onPress={() => router.push(`/admin/student?studentId=${s.id}`)}
         />
       ))}

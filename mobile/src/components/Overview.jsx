@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { api } from "../lib/api";
 import { useLoad } from "../lib/useLoad";
 import { ExamGroup } from "./exams";
-import { ErrorText, Loading, Screen, Small, colors } from "./ui";
+import { ErrorText, Loading, Screen, Small, colors, fonts } from "./ui";
 
 // mark: the colour at the side when the number is not 0 and somebody has to do something
 function Tile({ label, number, address, mark }) {
@@ -13,7 +13,7 @@ function Tile({ label, number, address, mark }) {
     <Pressable
       accessibilityRole="button" accessibilityLabel={`${label}: ${number}`} onPress={() => router.push(address)}
       style={({ pressed }) => [
-        styles.tile, mark && number > 0 && { borderLeftColor: mark }, pressed && { backgroundColor: "#ebf0eb" },
+        styles.tile, mark && number > 0 && { borderLeftColor: mark }, pressed && { backgroundColor: colors.muted },
       ]}
     >
       <Text style={styles.number}>{number}</Text>
@@ -35,8 +35,8 @@ export default function Overview() {
     <Screen>
       <ErrorText>{error}</ErrorText>
       <View style={styles.tiles}>
-        <Tile label="Alerts to review" number={having("new")} address="/admin/records?show=alerts&only=new" mark={colors.phone} />
-        <Tile label="Need follow-up" number={having("follow_up")} address="/admin/records?show=alerts&only=follow_up" mark={colors.phone} />
+        <Tile label="Alerts to review" number={having("new")} address="/admin/records?show=alerts&only=new" mark={colors.rust} />
+        <Tile label="Need follow-up" number={having("follow_up")} address="/admin/records?show=alerts&only=follow_up" mark={colors.rust} />
         <Tile label="Exams running now" number={running.length} address="/admin/exams" />
         <Tile
           label="Not allowed at entry" number={entries.filter((entry) => !entry.allowed).length}
@@ -54,7 +54,7 @@ const styles = StyleSheet.create({
   tiles: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   tile: {
     flexGrow: 1, flexBasis: "45%", minHeight: 92, padding: 14, justifyContent: "center",
-    backgroundColor: colors.paper, borderRadius: 8, borderLeftWidth: 5, borderLeftColor: colors.paper,
+    backgroundColor: colors.paper, borderRadius: 12, borderWidth: 1, borderColor: colors.line, borderLeftWidth: 5,
   },
-  number: { fontSize: 32, lineHeight: 38, fontWeight: "600", color: colors.ink, fontVariant: ["tabular-nums"] },
+  number: { fontSize: 30, lineHeight: 38, fontFamily: fonts.heading, color: colors.ink },
 });

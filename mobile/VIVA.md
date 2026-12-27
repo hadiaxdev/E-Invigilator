@@ -30,6 +30,8 @@ App kabhi seedha AI ya database se baat nahi karti. Sab kuch backend se guzarta 
 | `exam/[examId]/door.jsx` | face check |
 | `exam/[examId]/hall.jsx` | live camera aur seats |
 | `exam/[examId]/alerts.jsx` | alerts ki list |
+| `door.jsx`, `hall.jsx` | neeche wale tabs: sahi exam khud chunte hain |
+| `alerts.jsx` | tab: invigilator ke sab exams ke alerts |
 | `alert/[alertId].jsx` | ek alert: tasveer, confirm ya dismiss |
 
 Sirf admin ke liye (`src/app/admin/`):
@@ -45,6 +47,8 @@ Sirf admin ke liye (`src/app/admin/`):
 | `charts.jsx` | teen charts |
 
 Admin ka menu `src/components/SideBar.jsx` mein hai. Woh `Animated` se bayen taraf se andar aata hai.
+
+Invigilator ke char tabs `src/components/TabBar.jsx` mein hain. Colours aur fonts `src/components/theme.js` mein hain, taake ek jagah badalne se poori app badal jaye.
 
 ## Face check ka safar
 
@@ -72,7 +76,10 @@ Phone app ko laptop se hi download karta hai, to Expo ko laptop ka address pata 
 App har 5 second baad backend se naye alerts poochti hai. Isay polling kehte hain. Is liye app khuli honi chahiye. Band app ke liye push notifications lagani parengi.
 
 **Do tarah ke alert kaunse hain?**
-Phone nazar aaye: siren, vibration aur window jo khud band karni parti hai. Seat khali ho: ek halki awaaz aur upar ek line jo khud chali jati hai.
+Phone nazar aaye: siren, vibration aur upar laal box jo khud band karna parta hai. Seat khali ho: ek halki awaaz aur upar ek line jo khud chali jati hai.
+
+**Seat map ke rang kya batate hain?**
+Hara: student seat par hai. Peela: seat khali hai, kitne second se yeh bhi likha hai. Laal: is seat ka alert abhi dekhna baqi hai, us par tap karne se tasveer khulti hai. Rang ke saath lafz bhi likha hai, taake sirf rang par bharosa na ho.
 
 **App ko kaise pata chalta hai ke admin hai ya invigilator?**
 Login par backend user ka `role` bhejta hai. `Stack.Protected` admin ki screens sirf admin ke liye banata hai. Asal hifazat backend mein hai: `adminOnly` doosre ko 403 deta hai, chahe koi app badal de.

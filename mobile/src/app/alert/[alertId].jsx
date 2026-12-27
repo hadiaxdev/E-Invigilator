@@ -1,16 +1,18 @@
 // One alert with its picture. The invigilator dismisses or confirms it.
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { Image, StyleSheet } from "react-native";
-import { Body, Button, Card, ErrorText, Field, Loading, Screen, Small, Title } from "../../components/ui";
+import { Image, StyleSheet, View } from "react-native";
+import { Body, Button, Card, ErrorText, Field, Loading, Screen, Small, Tag, Title, colors } from "../../components/ui";
 import { api } from "../../lib/api";
 import { ALERT_STATUS, ALERT_TYPES, alertDetail, formatDate, formatTime, seatLabel } from "../../lib/format";
+import { useSession } from "../../lib/session";
 import { useLoad } from "../../lib/useLoad";
 
 export default function AlertPage() {
   const { alertId } = useLocalSearchParams();
   const { data: alert, error } = useLoad(() => api.alert(alertId));
   const router = useRouter();
+  const { setNewAlerts } = useSession();
   const [typed, setTyped] = useState(null); // null = the note was not touched
   const [busy, setBusy] = useState(null);
   const [problem, setProblem] = useState(null);
@@ -22,6 +24,7 @@ export default function AlertPage() {
     setProblem(null);
     try {
       await api.reviewAlert(alertId, status, typed ?? alert.note);
+      setNewAlerts((alerts) => alerts.filter((one) => one.alertId !== alertId)); // the count is right at once
       if (router.canGoBack()) router.back();
       else router.replace("/");
     } catch (reason) {
@@ -32,12 +35,15 @@ export default function AlertPage() {
 
   return (
     <Screen>
-      <Title>{ALERT_TYPES[alert.type]}</Title>
+      <View style={styles.head}>
+        <Title>{seatLabel(alert.seat)}</Title>
+        <Tag text={ALERT_TYPES[alert.type]} tone={alert.type === "phone_detected" ? "bad" : "warn"} />
+      </View>
       {alert.snapshot
         ? <Image source={{ uri: alert.snapshot }} style={styles.picture} resizeMode="contain" accessibilityLabel="Picture from the hall camera" />
         : <Small>There is no picture any more.</Small>}
       <Card>
-        <Body>{seatLabel(alert.seat)}{alert.studentName ? `, seat of ${alert.studentName}` : ""}</Body>
+        {alert.studentName && <Body>Seat of {alert.studentName}</Body>}
         <Small>{formatDate(alert.time)}, {formatTime(alert.time)}. {alertDetail(alert)}.</Small>
         <Small>{alert.examName}</Small>
         {alert.status !== "new" && <Body>Your decision: {ALERT_STATUS[alert.status]}</Body>}
@@ -51,5 +57,6 @@ export default function AlertPage() {
 }
 
 const styles = StyleSheet.create({
-  picture: { width: "100%", aspectRatio: 16 / 9, borderRadius: 10, backgroundColor: "#0d1a16" },
+  head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
+  picture: { width: "100%", aspectRatio: 16 / 9, borderRadius: 10, backgroundColor: colors.dark },
 });

@@ -15,6 +15,7 @@
     "plugins": [
       ["expo-router", {}],
       "expo-secure-store",
+      "expo-font",
       ["expo-audio", { "microphonePermission": false, "recordAudioAndroid": false }],
       [
         "expo-camera",
