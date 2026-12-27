@@ -26,7 +26,7 @@ function Screens() {
           <Stack.Screen name="login" options={{ headerShown: false }} />
         </Stack.Protected>
         <Stack.Protected guard={Boolean(user)}>
-          <Stack.Screen name="index" options={{ title: isAdmin ? "Exams" : "My exams", headerLeft: isAdmin ? menu : undefined }} />
+          <Stack.Screen name="index" options={{ title: isAdmin ? "Overview" : "My exams", headerLeft: isAdmin ? menu : undefined }} />
           <Stack.Screen name="exam/[examId]/index" options={{ title: "Exam" }} />
           <Stack.Screen name="exam/[examId]/consent" options={{ title: "Before the camera" }} />
           <Stack.Screen name="exam/[examId]/door" options={{ title: "Check at the door" }} />
@@ -35,14 +35,15 @@ function Screens() {
           <Stack.Screen name="alert/[alertId]" options={{ title: "Alert" }} />
         </Stack.Protected>
         <Stack.Protected guard={isAdmin}>
-          <Stack.Screen name="admin/students" options={{ title: "Students", headerRight: menu }} />
+          <Stack.Screen name="admin/exams" options={{ title: "Exams", headerLeft: menu }} />
+          <Stack.Screen name="admin/students" options={{ title: "Students", headerLeft: menu }} />
           <Stack.Screen name="admin/student" options={{ title: "Student" }} />
           <Stack.Screen name="admin/face" options={{ title: "Register the face" }} />
           <Stack.Screen name="admin/exam" options={{ title: "Plan an exam" }} />
-          <Stack.Screen name="admin/invigilators" options={{ title: "Invigilators", headerRight: menu }} />
+          <Stack.Screen name="admin/invigilators" options={{ title: "Invigilators", headerLeft: menu }} />
           <Stack.Screen name="admin/invigilator" options={{ title: "New invigilator" }} />
-          <Stack.Screen name="admin/records" options={{ title: "Records", headerRight: menu }} />
-          <Stack.Screen name="admin/charts" options={{ title: "Charts", headerRight: menu }} />
+          <Stack.Screen name="admin/records" options={{ title: "Records", headerLeft: menu }} />
+          <Stack.Screen name="admin/charts" options={{ title: "Charts", headerLeft: menu }} />
         </Stack.Protected>
       </Stack>
       {isAdmin && <SideBar open={menuOpen} onClose={closeMenu} />}

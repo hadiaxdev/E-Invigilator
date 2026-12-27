@@ -24,7 +24,7 @@ App kabhi seedha AI ya database se baat nahi karti. Sab kuch backend se guzarta 
 | File (`src/app/`) | Screen |
 |---|---|
 | `login.jsx` | login aur server ka address |
-| `index.jsx` | exams: chal rahe, aane wale, purane |
+| `index.jsx` | pehli screen: invigilator ke exams, ya admin ka overview |
 | `exam/[examId]/index.jsx` | start, end, baqi waqt, kaun andar aaya |
 | `exam/[examId]/consent.jsx` | camera se pehle students ki ijazat |
 | `exam/[examId]/door.jsx` | face check |
@@ -36,6 +36,7 @@ Sirf admin ke liye (`src/app/admin/`):
 
 | File | Screen |
 |---|---|
+| `exams.jsx` | sab exams: chal rahe, aane wale, purane |
 | `students.jsx`, `student.jsx` | students ki list, naya student, badalna, delete |
 | `face.jsx` | student ke chehre ki photos |
 | `exam.jsx` | exam banana ya badalna, students aur seats |
